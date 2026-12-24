@@ -24,9 +24,6 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-        with:
-          repository: ${{ github.repository }}
-          ref: ${{ github.ref_name }}
 
       - name: Locate Android project
         shell: bash
@@ -36,3 +33,6 @@ jobs:
           test -n "$APP_GRADLE" || { echo 'app/build.gradle.kts not found'; exit 1; }
           PROJECT_DIR="$(dirname "$(dirname "$APP_GRADLE")")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project: $PROJECT_DIR"
+
+      - name: Set up Java 17
