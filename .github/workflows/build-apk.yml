@@ -16,17 +16,29 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository main branch
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
+      - name: Download repository archive without Git checkout
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          curl --fail --location \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPOSITORY}/zipball/${REF_NAME}" \
+            --output repository.zip
+          mkdir repository
+          unzip -q repository.zip -d repository
 
-      - name: Verify project archive
-        run: test -f BotDUTA-Android-Frontend-0.1.0-GitHub-Build.zip
-
-      - name: Extract Android project
-        run: unzip -q BotDUTA-Android-Frontend-0.1.0-GitHub-Build.zip -d source
+      - name: Locate and extract Android project archive
+        run: |
+          set -euo pipefail
+          PROJECT_ARCHIVE="$(find repository -type f -name 'BotDUTA-Android-Frontend-0.1.0-GitHub-Build.zip' -print -quit)"
+          test -n "$PROJECT_ARCHIVE"
+          mkdir source
+          unzip -q "$PROJECT_ARCHIVE" -d source
+          test -f source/BotDUTA-Android-Frontend/settings.gradle.kts
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
