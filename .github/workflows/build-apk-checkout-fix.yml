@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6.0.3
         with:
           # Fetch the branch itself instead of the event SHA. The current
           # workflow event is supplying a 64-character SHA that the remote
