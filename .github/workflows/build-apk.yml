@@ -1,3 +1,4 @@
+
 name: Build BotDUTA Android Runtime Probe
 
 on:
@@ -11,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Download repository archive without Git checkout
         env:
@@ -19,39 +21,48 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          echo "Repository: ${REPOSITORY}"
-          echo "Ref: ${REF_NAME}"
+
           curl --fail --show-error --location \
             -H "Authorization: Bearer ${GH_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${REPOSITORY}/zipball/${REF_NAME}" \
             --output repository.zip
+
           mkdir repository
           unzip -q repository.zip -d repository
-          echo "Repository files:"
-          find repository -maxdepth 6 -type f -print | sort | head -300
 
       - name: Locate and extract Android runtime project archive
         shell: bash
         run: |
           set -euo pipefail
+
           mkdir -p source
+
           PROJECT_ARCHIVE="$(find repository -type f -iname 'BotDUTA-Android-Runtime-Probe-0.2.1-Fixed-Paths.zip' -print -quit || true)"
+
           if [ -z "$PROJECT_ARCHIVE" ]; then
             PROJECT_ARCHIVE="$(find repository -type f -iname 'BotDUTA-Android-Runtime-Probe-0.2.0.zip' -print -quit || true)"
           fi
+
           if [ -z "$PROJECT_ARCHIVE" ]; then
-            echo 'ERROR: Expected BotDUTA Android Runtime Probe ZIP was not found.'
+            echo 'ERROR: Runtime project ZIP not found.'
             find repository -type f -iname '*.zip' -print
             exit 1
           fi
-          echo "Selected project archive: $PROJECT_ARCHIVE"
+
           unzip -q "$PROJECT_ARCHIVE" -d source
+
           SETTINGS_FILE="$(find source -type f \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit || true)"
-          test -n "$SETTINGS_FILE" || { echo 'Gradle settings file not found'; find source -maxdepth 8 -type f -print; exit 1; }
+
+          test -n "$SETTINGS_FILE" || {
+            echo 'Gradle settings file not found'
+            exit 1
+          }
+
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "Android project: $PROJECT_DIR"
+
           test -f "$PROJECT_DIR/app/src/main/cpp/CMakeLists.txt"
           test -d "$PROJECT_DIR/app/src/main/assets/nodejs-project"
 
@@ -61,94 +72,146 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Node.js for dependency staging
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Verify preinstalled Android SDK
+      - name: Verify Android SDK
         shell: bash
         run: |
           set -euo pipefail
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
-          if [ -z "$SDK_ROOT" ] || [ ! -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+
+          if [ -z "$SDKMANAGER" ]; then
             SDKMANAGER="$(find /usr/local/lib/android/sdk/cmdline-tools -type f -name sdkmanager -print -quit 2>/dev/null || true)"
-          else
-            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           fi
-          if [ -z "${SDKMANAGER:-}" ] || [ ! -x "$SDKMANAGER" ]; then
-            echo 'ERROR: Android SDK command-line tools/sdkmanager not found on runner.'
-            env | grep -E '^(ANDROID_HOME|ANDROID_SDK_ROOT)=' || true
+
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER" || {
+            echo 'ERROR: sdkmanager not found'
             exit 1
-          fi
-          echo "Using sdkmanager: $SDKMANAGER"
-          "$SDKMANAGER" --version
+          }
+
+          SDK_ROOT="$(dirname "$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")")"
+
           echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+          "$SDKMANAGER" --version
 
       - name: Install CMake and NDK
         shell: bash
         run: |
           set -euo pipefail
-          yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "cmake;3.22.1" "ndk;27.2.12479018"
 
-      - name: Download and verify Node.js Mobile Android runtime
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+
+          "$SDKMANAGER" \
+            "cmake;3.22.1" \
+            "ndk;27.2.12479018"
+
+      - name: Download Node.js Mobile runtime
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL https://api.github.com/repos/nodejs-mobile/nodejs-mobile/releases/tags/v18.20.4 -o release.json
+
+          curl -fsSL \
+            https://api.github.com/repos/nodejs-mobile/nodejs-mobile/releases/tags/v18.20.4 \
+            -o release.json
+
           ASSET_URL="$(jq -r '.assets[] | select(.name | test("android"; "i")) | select(.name | endswith(".zip")) | .browser_download_url' release.json | head -n 1)"
+
           if [ -z "$ASSET_URL" ]; then
-            echo 'ERROR: Android runtime ZIP not found in Node.js Mobile release assets.'
+            echo 'ERROR: Android runtime ZIP not found.'
             jq -r '.assets[].name' release.json
             exit 1
           fi
-          echo "Downloading Node.js Mobile asset: $ASSET_URL"
-          curl --fail --show-error --location "$ASSET_URL" --output nodejs-mobile-android.zip
+
+          curl --fail --show-error --location "$ASSET_URL" \
+            --output nodejs-mobile-android.zip
+
           mkdir node-mobile
           unzip -q nodejs-mobile-android.zip -d node-mobile
-          echo 'Runtime archive files (first 250):'
-          find node-mobile -maxdepth 8 -type f -print | sort | head -250
-          LIBNODE="$(find node-mobile -type f -name libnode.so -path '*arm64-v8a*' -print -quit || true)"
-          if [ -z "$LIBNODE" ]; then
-            echo 'ERROR: arm64-v8a/libnode.so not found in downloaded archive.'
-            exit 1
-          fi
+
           JNI_DIR="$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a"
           mkdir -p "$JNI_DIR"
-          install -m 0644 "$LIBNODE" "$JNI_DIR/libnode.so"
-          HEADER="$(find node-mobile -type f -path '*/node/node.h' -print -quit || true)"
-          if [ -z "$HEADER" ]; then
-            echo 'ERROR: Node.js header node/node.h not found.'
+
+          LIBNODE="$(find node-mobile -type f -name libnode.so -path '*arm64-v8a*' -print -quit || true)"
+
+          test -n "$LIBNODE" || {
+            echo 'ERROR: arm64-v8a/libnode.so not found'
             exit 1
-          fi
+          }
+
+          install -m 0644 "$LIBNODE" "$JNI_DIR/libnode.so"
+
+          HEADER="$(find node-mobile -type f -path '*/node/node.h' -print -quit || true)"
+
+          test -n "$HEADER" || {
+            echo 'ERROR: node/node.h not found'
+            exit 1
+          }
+
           INCLUDE_DIR="$(dirname "$(dirname "$HEADER")")"
+
           mkdir -p "$PROJECT_DIR/app/src/main/cpp/libnode/include"
-          cp -R "$INCLUDE_DIR"/. "$PROJECT_DIR/app/src/main/cpp/libnode/include/"
-          echo 'Verifying exact CMake inputs:'
-          ls -lh "$JNI_DIR/libnode.so"
-          ls -lh "$PROJECT_DIR/app/src/main/cpp/libnode/include/node/node.h"
+
+          cp -R "$INCLUDE_DIR"/. \
+            "$PROJECT_DIR/app/src/main/cpp/libnode/include/"
+
           test -s "$JNI_DIR/libnode.so"
           test -s "$PROJECT_DIR/app/src/main/cpp/libnode/include/node/node.h"
-          echo 'Runtime library and headers are present.'
+
+      - name: Add Android C++ shared runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          NDK_DIR="$ANDROID_SDK_ROOT/ndk/27.2.12479018"
+
+          LIBCXX="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+
+          if [ ! -s "$LIBCXX" ]; then
+            echo "ERROR: libc++_shared.so not found."
+            find "$NDK_DIR" -name libc++_shared.so -print || true
+            exit 1
+          fi
+
+          JNI_DIR="$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a"
+
+          mkdir -p "$JNI_DIR"
+
+          install -m 0644 "$LIBCXX" "$JNI_DIR/libc++_shared.so"
+
+          echo "Native libraries:"
+          ls -lh "$JNI_DIR/libnode.so"
+          ls -lh "$JNI_DIR/libc++_shared.so"
+
+          test -s "$JNI_DIR/libnode.so"
+          test -s "$JNI_DIR/libc++_shared.so"
 
       - name: Install BotDUTA Node.js dependencies
         run: npm install --omit=dev --no-audit --no-fund
         working-directory: ${{ env.PROJECT_DIR }}/app/src/main/assets/nodejs-project
 
-      - name: Remove non-runtime prismarine-nbt sample fixtures
+      - name: Remove prismarine-nbt sample fixtures
         shell: bash
         run: |
           set -euo pipefail
+
           NBT_SAMPLE_DIR="$PROJECT_DIR/app/src/main/assets/nodejs-project/node_modules/prismarine-nbt/sample"
+
           if [ -d "$NBT_SAMPLE_DIR" ]; then
-            echo "Removing package test/sample fixtures that are not needed at runtime: $NBT_SAMPLE_DIR"
-            find "$NBT_SAMPLE_DIR" -maxdepth 1 -type f -print -delete
+            find "$NBT_SAMPLE_DIR" -maxdepth 1 -type f -delete
             rmdir "$NBT_SAMPLE_DIR" 2>/dev/null || true
-          else
-            echo 'prismarine-nbt sample directory not present; nothing to remove.'
           fi
-          if find "$PROJECT_DIR/app/src/main/assets/nodejs-project/node_modules" -path '*/prismarine-nbt/sample/*' -type f -print -quit | grep -q .; then
+
+          if find "$PROJECT_DIR/app/src/main/assets/nodejs-project/node_modules" \
+            -path '*/prismarine-nbt/sample/*' \
+            -type f -print -quit | grep -q .; then
             echo 'ERROR: prismarine-nbt sample files remain.'
             exit 1
           fi
@@ -158,22 +221,47 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Verify native library immediately before CMake
+      - name: Verify native libraries before build
         shell: bash
         run: |
           set -euo pipefail
-          test -s app/src/main/jniLibs/arm64-v8a/libnode.so
-          ls -lh app/src/main/jniLibs/arm64-v8a/libnode.so
+
+          JNI_DIR="app/src/main/jniLibs/arm64-v8a"
+
+          test -s "$JNI_DIR/libnode.so"
+          test -s "$JNI_DIR/libc++_shared.so"
+
+          ls -lh "$JNI_DIR/libnode.so"
+          ls -lh "$JNI_DIR/libc++_shared.so"
+
+          readelf -d "$JNI_DIR/libnode.so" | grep NEEDED || true
+
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug --stacktrace
         working-directory: ${{ env.PROJECT_DIR }}
 
+      - name: Verify APK native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+
+          test -s "$APK"
+
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libnode.so'
+          unzip -l "$APK" | grep 'lib/arm64-v8a/libc++_shared.so'
+
+          echo 'PASS: Both ARM64 native libraries are packaged.'
+
+        working-directory: ${{ env.PROJECT_DIR }}
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: BotDUTA-Android-runtime-probe-0.2.3
+          name: BotDUTA-Android-runtime-probe-0.2.4-libcxx-fix
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
