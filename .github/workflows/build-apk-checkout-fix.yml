@@ -128,8 +128,10 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Set up Android SDK and NDK
-        uses: android-actions/setup-android@v3
+      - - name: Set up Android SDK and NDK
+          uses: android-actions/setup-android@v4
+          with:
+            packages: 'platform-tools emulator'
 
       - name: Install CMake and NDK
         shell: bash
