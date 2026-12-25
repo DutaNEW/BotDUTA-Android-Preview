@@ -133,9 +133,16 @@ jobs:
           # Dilakukan di sini, sebelum langkah fingerprint menghitung SHA,
           # agar hash yang tercatat sama dengan file yang masuk APK.
           # Dynamic symbols (node::Start dll) tidak ikut terbuang.
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          LLVM_STRIP="$(find "$SDK_ROOT" -type f -name llvm-strip -path '*prebuilt*' 2>/dev/null | head -n 1)"
-          test -n "$LLVM_STRIP" || { echo 'llvm-strip not found in installed NDK'; exit 1; }
+          # llvm-strip di NDK bisa berupa SYMLINK, jadi jangan pakai -type f.
+          # Coba beberapa lokasi SDK yang mungkin, lalu fallback ke PATH.
+          LLVM_STRIP=""
+          for CAND in "${ANDROID_SDK_ROOT:-}" "${ANDROID_HOME:-}" "/usr/local/lib/android/sdk"; do
+            [ -n "$CAND" ] && [ -d "$CAND" ] || continue
+            FOUND="$(find "$CAND" -name llvm-strip -path '*prebuilt*' 2>/dev/null | head -n 1)"
+            if [ -n "$FOUND" ] && [ -x "$FOUND" ]; then LLVM_STRIP="$FOUND"; break; fi
+          done
+          if [ -z "$LLVM_STRIP" ]; then LLVM_STRIP="$(command -v llvm-strip || true)"; fi
+          test -n "$LLVM_STRIP" || { echo 'llvm-strip not found in installed NDK'; echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT ANDROID_HOME=$ANDROID_HOME"; ls /usr/local/lib/android/sdk/ndk 2>/dev/null || true; exit 1; }
           echo "Stripping libnode.so with: $LLVM_STRIP"
           ls -lh "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so" "$PROJECT_DIR/app/src/main/jniLibs/x86_64/libnode.so"
           "$LLVM_STRIP" --strip-unneeded "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so" "$PROJECT_DIR/app/src/main/jniLibs/x86_64/libnode.so"
