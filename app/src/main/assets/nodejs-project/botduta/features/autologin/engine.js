@@ -119,6 +119,15 @@ function authenticate(bot, options) {
           return finish(true, phase)
         }
 
+        // Pesan sukses yang tiba TANPA prompt login/register yang terdeteksi
+        // (mis. prompt terkirim sebelum listener terpasang saat spawn, atau
+        // akun memang sudah login) berarti autentikasi sudah beres. Tanpa
+        // ini, kode menunggu sampai timeout lalu membatalkan perpindahan
+        // server selamanya.
+        if (authSucceeded && phase === 'detecting' && !asksLogin && !asksRegister) {
+          return finish(true, 'already_authenticated')
+        }
+
         // Login title memiliki prioritas bila server mengirim beberapa komponen.
         if (asksLogin && phase === 'detecting') {
           phase = 'logging_in'
@@ -173,6 +182,7 @@ async function runJoinSequence(bot, options) {
   if (options.targetServer) {
     await delay(config.moveDelay + Math.floor(Math.random() * config.randomMoveDelay))
     if (!isConnected(bot)) return
+    console.log(`[AUTOLOGIN] ${options.username}: mengirim perintah pindah server: ${options.targetServer}`)
     bot.chat(options.targetServer)
     await sendWebhook('🌍 Move', `Bot: ${options.username}\nTarget: ${options.targetServer}`)
   }
