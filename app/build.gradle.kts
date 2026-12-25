@@ -14,7 +14,19 @@ android {
         versionName = "0.4.0-full-features"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         externalNativeBuild {
-            cmake { cppFlags += "-std=c++20" }
+            cmake {
+                cppFlags += "-std=c++20"
+                // PERBAIKAN (2026-12-25): libnode.so resmi Node.js Mobile
+                // memiliki DT_NEEDED libc++_shared.so (terverifikasi dengan
+                // readelf -d). Tanpa STL shared, Gradle tidak mengemas
+                // libc++_shared.so ke APK sehingga loadLibrary("node")
+                // gagal saat runtime pertama kali jalan di emulator/device
+                // ("library libc++_shared.so not found") dan Node tidak
+                // pernah start. Dengan c++_shared, libc++_shared.so ikut
+                // terkemas untuk setiap ABI (persis seperti contoh resmi
+                // nodejs-mobile).
+                arguments += "-DANDROID_STL=c++_shared"
+            }
         }
     }
     externalNativeBuild {
