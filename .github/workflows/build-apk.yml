@@ -226,12 +226,18 @@ jobs:
           rm -rf "$DATA_DIR"
           cp -R "$SRC" "$DATA_DIR"
           (cd "$DATA_DIR/../.." && node bin/generate_data.js)
-          # Runtime BotDUTA hanya untuk Minecraft PC (Java). Folder bedrock
-          # (331MB mentah / ~18MB terkompres di APK) tidak pernah dibaca
-          # runtime PC, jadi dibuang SETELAH generate_data selesai (proses
-          # generate sendiri masih membutuhkan sebagian file bedrock).
-          rm -rf "$DATA_DIR/bedrock"
-          echo "Removed bedrock data (PC-only runtime). Ukuran data tersisa:"
+          # Runtime BotDUTA hanya untuk Minecraft PC (Java). Folder VERSI
+          # bedrock (331MB mentah / ~18MB terkompres di APK) tidak pernah
+          # dibaca runtime PC, jadi dibuang SETELAH generate_data selesai.
+          # PENTING: bedrock/common HARUS dipertahankan — index.js dan
+          # lib/supportsFeature.js me-require features.json,
+          # protocolVersions.json, versions.json, legacy.json dari
+          # bedrock/common secara eager saat package dimuat. Menghapus
+          # semuanya membuat minecraft-protocol gagal load:
+          # "Cannot find module '../minecraft-data/data/bedrock/common/features.json'".
+          find "$DATA_DIR/bedrock" -mindepth 1 -maxdepth 1 -type d ! -name common -exec rm -rf {} +
+          test -f "$DATA_DIR/bedrock/common/features.json" || { echo 'bedrock/common/features.json hilang — wajib ada agar minecraft-data bisa dimuat'; exit 1; }
+          echo "Removed bedrock version data (PC-only runtime; bedrock/common dipertahankan). Ukuran data tersisa:"
           du -sh "$DATA_DIR"
           echo "Pinned Minecraft data staged and generated."
 
@@ -328,7 +334,7 @@ jobs:
             for item in 'assets/nodejs-project/package.json' 'assets/nodejs-project/runtime-manifest.json' 'assets/nodejs-project/package-lock.json' 'assets/nodejs-project/runtime-pins.json' 'assets/nodejs-project/runtime-build-info.json' 'assets/nodejs-project/node_modules/mineflayer/package.json' 'assets/nodejs-project/node_modules/minecraft-protocol/package.json' 'assets/nodejs-project/node_modules/minecraft-data/package.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/dataPaths.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/pc/26.3/protocol.json'; do
               unzip -l "$APK" | grep -Fq "$item" || { echo "$APK missing required runtime asset: $item"; exit 1; }
             done
-            if unzip -l "$APK" | grep -Fq 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/bedrock/'; then echo "$APK still contains bedrock data (should be trimmed)"; exit 1; fi
+            if unzip -l "$APK" | grep -Eq 'data/bedrock/[0-9]'; then echo "$APK still contains bedrock version data (should be trimmed)"; exit 1; fi
             local MANIFEST_SHA APK_LOCK_SHA
             MANIFEST_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-manifest.json | jq -r '.lockfileSha256')"
             APK_LOCK_SHA="$(unzip -p "$APK" assets/nodejs-project/package-lock.json | sha256sum | awk '{print $1}')"
