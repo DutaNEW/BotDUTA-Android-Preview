@@ -20,16 +20,13 @@ android {
     externalNativeBuild {
         cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" }
     }
-    sourceSets {
-        getByName("main").jniLibs.srcDirs("src/main/jniLibs")
-        // PERBAIKAN (2026-12-25): folder sample prismarine-nbt berisi
-        // bigtest.nbt DAN bigtest.nbt.gz. Asset merger Android menganggap
-        // keduanya aset yang sama (ekstensi .gz dibuang) sehingga
-        // mergeDebugAssets gagal "Duplicate resources". Folder sample
-        // tidak dibutuhkan runtime bot, jadi dikeluarkan dari aset APK.
-        // (Audit: ini satu-satunya pasangan duplikat .gz di node_modules.)
-        getByName("main").assets.exclude("nodejs-project/node_modules/prismarine-nbt/sample/**")
-    }
+    // CATATAN: folder sample prismarine-nbt (bigtest.nbt + bigtest.nbt.gz)
+    // membuat mergeDebugAssets gagal "Duplicate resources". Folder itu
+    // dihapus oleh workflow CI setelah npm ci (langkah "Remove
+    // duplicate-prone sample assets"), sebelum Gradle berjalan. Mencoba
+    // meng-exclude lewat assets.exclude(...) di sini gagal compile di
+    // Kotlin DSL AGP 8.7, jadi jangan tambahkan kembali dari sini.
+    sourceSets { getByName("main").jniLibs.srcDirs("src/main/jniLibs") }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
