@@ -291,6 +291,11 @@ jobs:
           test -s "$APK"
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libnode.so' || { echo 'APK is missing the arm64 Node runtime'; exit 1; }
           unzip -l "$APK" | grep -q 'lib/x86_64/libnode.so' || { echo 'APK is missing the x86_64 emulator Node runtime'; exit 1; }
+          # libnode.so butuh libc++_shared.so (DT_NEEDED kedua ABI). Tanpa
+          # -DANDROID_STL=c++_shared di Gradle, file ini tidak terkemas dan
+          # runtime gagal dimuat saat pertama kali jalan.
+          unzip -l "$APK" | grep -Fq 'lib/arm64-v8a/libc++_shared.so' || { echo 'APK is missing libc++_shared.so for arm64 (needed by libnode.so)'; exit 1; }
+          unzip -l "$APK" | grep -Fq 'lib/x86_64/libc++_shared.so' || { echo 'APK is missing libc++_shared.so for x86_64 (needed by libnode.so)'; exit 1; }
           unzip -l "$APK" | grep -q 'assets/nodejs-project/main.js' || { echo 'APK is missing the Node project assets'; exit 1; }
           unzip -l "$APK" | grep -q 'assets/nodejs-project/package.json' || { echo 'APK is missing the Node package manifest'; exit 1; }
           for item in 'assets/nodejs-project/runtime-manifest.json' 'assets/nodejs-project/package-lock.json' 'assets/nodejs-project/runtime-pins.json' 'assets/nodejs-project/runtime-build-info.json' 'assets/nodejs-project/node_modules/mineflayer/package.json' 'assets/nodejs-project/node_modules/minecraft-protocol/package.json' 'assets/nodejs-project/node_modules/minecraft-data/package.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/dataPaths.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/pc/26.3/protocol.json'; do
@@ -357,7 +362,7 @@ jobs:
             if curl -fsS http://127.0.0.1:3210/runtime-diagnostics -o runtime-diagnostics.json; then break; fi
             sleep 2
           done
-          test -s runtime-diagnostics.json || { echo '--- logcat tail ---'; adb logcat -d | tail -200; echo 'Runtime API did not start on emulator'; exit 1; }
+          test -s runtime-diagnostics.json || { echo '--- BotDUTA/AndroidRuntime logcat ---'; adb logcat -d -s BotDUTA:E AndroidRuntime:E; echo '--- logcat tail ---'; adb logcat -d | tail -200; echo 'Runtime API did not start on emulator'; exit 1; }
           cat runtime-diagnostics.json
           jq -e '.runtimeReady == true and .node == "v24.22.1" and .nodeMobile == "24.22.1-0" and .minecraftData26_3.protocolVersion == 777 and .pinsVerified == true and .lockfileVerified == true' runtime-diagnostics.json
           EOS
@@ -379,12 +384,15 @@ jobs:
           emulator-boot-timeout: 1200
           script: bash "$GITHUB_WORKSPACE/emulator-smoke.sh"
 
+      # if: always() supaya APK tetap bisa diunduh & dites manual di device
+      # fisik meskipun smoke test emulator gagal di run tersebut.
       - name: Upload APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: BotDUTA-Android-0.4.0
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Upload generated dependency lockfile
