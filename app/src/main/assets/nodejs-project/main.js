@@ -445,6 +445,18 @@ function loadEngines() {
 // ---------------------------------------------------------------------------
 // Profil bot
 // ---------------------------------------------------------------------------
+// Normalisasi perintah pindah server: bila pengguna hanya mengisi nama
+// server (mis. "survival"), jadikan perintah standar "/server survival".
+// Nilai yang sudah berupa perintah (diawali "/") tidak diubah.
+function normalizeTargetServer(value) {
+  const v = String(value || '').trim()
+  if (!v) return ''
+  if (v.startsWith('/')) return v
+  if (/^server\s+/i.test(v)) return '/' + v
+  if (!/\s/.test(v)) return '/server ' + v
+  return v
+}
+
 function sanitizeProfile(raw, existing) {
   const e = existing || {}
   const pick = (value, fallback) => (typeof value === 'string' && value.length > 0 ? value : fallback)
@@ -459,9 +471,11 @@ function sanitizeProfile(raw, existing) {
     host: String(raw.host || e.host || '').trim(),
     port: Math.round(asNum(raw.port !== undefined ? raw.port : e.port, 25565, 1, 65535)),
     autoSrv: raw.autoSrv !== undefined ? raw.autoSrv !== false : (e.autoSrv !== false),
-    targetServer: String(raw.targetServer !== undefined ? raw.targetServer : (e.targetServer || '')).trim(),
-    password: raw.password ? String(raw.password) : (e.password || ''),
-    registerPassword: raw.registerPassword ? String(raw.registerPassword) : (e.registerPassword || ''),
+    targetServer: normalizeTargetServer(raw.targetServer !== undefined ? raw.targetServer : (e.targetServer || '')),
+    // '**********' adalah penanda topeng dari UI (password tersimpan,
+    // tidak ditampilkan) — perlakukan sebagai "kosongkan = pertahankan lama".
+    password: raw.password && raw.password !== '**********' ? String(raw.password) : (e.password || ''),
+    registerPassword: raw.registerPassword && raw.registerPassword !== '**********' ? String(raw.registerPassword) : (e.registerPassword || ''),
     registerCommand: String(raw.registerCommand !== undefined ? raw.registerCommand : (e.registerCommand || '')).trim(),
     loginCommand: String(raw.loginCommand !== undefined ? raw.loginCommand : (e.loginCommand || '')).trim(),
     auth,
