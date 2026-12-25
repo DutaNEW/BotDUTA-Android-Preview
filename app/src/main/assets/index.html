@@ -55,9 +55,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outli
 .log:last-child{border:0}.time{color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
 .ok{color:var(--green)}.warn{color:var(--amber)}.err{color:var(--red)}.muted{color:var(--muted)}
 .nav{position:fixed;bottom:0;left:0;right:0;background:#F4FAEE;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:9px 8px max(10px,env(safe-area-inset-bottom))}
-.nav-inner{display:flex;max-width:600px;width:100%;justify-content:space-around}
-.nav button{background:none;border:0;color:var(--muted);font-size:10px;display:grid;gap:3px;justify-items:center;padding:6px 10px;min-height:50px;cursor:pointer;position:relative;border-radius:14px;transition:transform .15s ease,background-color .2s ease,color .2s ease}
-.nav button svg{width:23px;height:23px;display:block}
+.nav-inner{display:flex;max-width:600px;width:100%}
+.nav button{flex:1 1 0;min-width:0;background:none;border:0;color:var(--muted);font-family:inherit;font-size:10px;display:grid;align-content:start;gap:3px;justify-items:center;padding:6px 4px;min-height:50px;cursor:pointer;position:relative;border-radius:14px;white-space:nowrap;transition:transform .15s ease,background-color .2s ease,color .2s ease}
+.nav button svg{width:24px;height:24px;display:block;flex:none}
 .nav button:active{transform:scale(.94)}
 .nav button.active{color:#2F7D32;font-weight:800;background:#DFF3D3}
 .nav button.active::after{content:'';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:#3E9B2F}
@@ -476,7 +476,7 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
 </main>
 
 <nav class="nav"><div class="nav-inner">
-  <button class="active" data-page="dashboard" onclick="showPage('dashboard',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.8V20h11V9.8"/><path d="M10 20v-5h4v5"/></svg>Beranda</button>
+  <button class="active" data-page="dashboard" onclick="showPage('dashboard',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12 12 5l7 7"/><path d="M7.5 10.8V19h9V10.8"/><path d="M10 19v-4h4v4"/></svg>Beranda</button>
   <button data-page="bots" onclick="showPage('bots',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="8" width="14" height="10" rx="2"/><path d="M12 8V4.5"/><circle cx="12" cy="4" r="1" fill="currentColor" stroke="none"/><path d="M9.5 13h.01M14.5 13h.01" stroke-width="3"/><path d="M9.5 16h5"/></svg>Bot</button>
   <button data-page="features" onclick="showPage('features',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Fitur</button>
   <button data-page="console" onclick="showPage('console',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m7.5 10 3 2.5-3 2.5"/><path d="M13 16h4"/></svg>Log</button>
