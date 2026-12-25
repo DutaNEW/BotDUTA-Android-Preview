@@ -10,7 +10,7 @@ android {
         applicationId = "site.serbatools.botduta"
         minSdk = 24
         targetSdk = 34
-        versionCode = 26
+        versionCode = 27
         versionName = "0.4.0-full-features"
         // CATATAN: abiFilters SENGAJA tidak dipakai di sini. Mulai split APK
         // per-ABI (blok splits di bawah), abiFilters yang terdeteksi AGP
@@ -83,11 +83,18 @@ android {
     // Secrets. Mengganti file/password ini berarti aplikasi lama wajib
     // uninstall satu kali karena tanda tangannya berubah.
     signingConfigs {
-        getByName("debug") {
-            storeFile = file("../botduta-update.keystore")
-            storePassword = "botduta-update"
-            keyAlias = "botduta"
-            keyPassword = "botduta-update"
+        // File biner boleh tidak ikut ter-commit di repo tertentu. Workflow
+        // CI akan mengubah botduta-update.keystore.b64 kembali menjadi biner
+        // sebelum build. Bila keduanya tidak ada, debug signing bawaan Gradle
+        // dipakai agar build tidak gagal total walau update timpa tidak jalan.
+        val updateKeystore = rootProject.file("botduta-update.keystore")
+        if (updateKeystore.exists()) {
+            getByName("debug") {
+                storeFile = updateKeystore
+                storePassword = "botduta-update"
+                keyAlias = "botduta"
+                keyPassword = "botduta-update"
+            }
         }
     }
     compileOptions {
