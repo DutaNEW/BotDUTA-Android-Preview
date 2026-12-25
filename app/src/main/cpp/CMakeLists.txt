@@ -1,7 +1,9 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(botduta_android_runtime LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+# Node.js 24 / V8 headers require C++20 ("C++20 or later required" in
+# v8config.h). C++17 fails to compile node.h with clang from NDK 27.
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # The workflow stages Node.js Mobile headers under libnode/include/node/.
