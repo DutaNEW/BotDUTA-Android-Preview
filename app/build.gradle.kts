@@ -27,6 +27,19 @@ android {
     // meng-exclude lewat assets.exclude(...) di sini gagal compile di
     // Kotlin DSL AGP 8.7, jadi jangan tambahkan kembali dari sini.
     sourceSets { getByName("main").jniLibs.srcDirs("src/main/jniLibs") }
+    // PERBAIKAN (2026-12-25): AGP menjalankan llvm-strip --strip-unneeded ke
+    // SEMUA library yang tergabung ke jniLibs saat packaging, termasuk
+    // libnode.so prebuilt dari Node.js Mobile. Strip ini menulis ulang file
+    // (mis. .comment/.shstrtab) sehingga SHA-256 libnode di dalam APK tidak
+    // lagi sama dengan file sumber yang sudah diverifikasi workflow
+    // ("Embedded ARM64 runtime SHA does not match APK libnode.so").
+    // keepDebugSymbols mengecualikan libnode.so dari strip pass agar byte
+    // persis sama dengan runtime resmi yang checksum-nya sudah terverifikasi.
+    packaging {
+        jniLibs {
+            keepDebugSymbols.add("**/libnode.so")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
