@@ -137,6 +137,19 @@ jobs:
               readelf -h "$JNI_DIR/libnode.so" | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' || { echo 'x86_64 libnode.so is not x86-64'; exit 1; }
             fi
           done
+          # Kecilkan libnode.so: buang debug sections + symtab lokal dengan
+          # llvm-strip dari NDK (~112MB -> ~94MB per ABI; = kode Node murni).
+          # Dilakukan di sini, sebelum langkah fingerprint menghitung SHA,
+          # agar hash yang tercatat sama dengan file yang masuk APK.
+          # Dynamic symbols (node::Start dll) tidak ikut terbuang.
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          LLVM_STRIP="$(find "$SDK_ROOT" -type f -name llvm-strip -path '*prebuilt*' 2>/dev/null | head -n 1)"
+          test -n "$LLVM_STRIP" || { echo 'llvm-strip not found in installed NDK'; exit 1; }
+          echo "Stripping libnode.so with: $LLVM_STRIP"
+          ls -lh "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so" "$PROJECT_DIR/app/src/main/jniLibs/x86_64/libnode.so"
+          "$LLVM_STRIP" --strip-unneeded "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so" "$PROJECT_DIR/app/src/main/jniLibs/x86_64/libnode.so"
+          ls -lh "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so" "$PROJECT_DIR/app/src/main/jniLibs/x86_64/libnode.so"
+          strings "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so" | grep -Fq '24.22.1' || { echo 'Node 24.22.1 marker hilang setelah strip'; exit 1; }
           HEADER="$(find node-mobile -type f -path '*/include/node/node.h' -print -quit)"
           if [ -z "$HEADER" ]; then
             echo 'Node headers not found in expected include/node layout. Archive contents:'
@@ -215,6 +228,13 @@ jobs:
           rm -rf "$DATA_DIR"
           cp -R "$SRC" "$DATA_DIR"
           (cd "$DATA_DIR/../.." && node bin/generate_data.js)
+          # Runtime BotDUTA hanya untuk Minecraft PC (Java). Folder bedrock
+          # (331MB mentah / ~18MB terkompres di APK) tidak pernah dibaca
+          # runtime PC, jadi dibuang SETELAH generate_data selesai (proses
+          # generate sendiri masih membutuhkan sebagian file bedrock).
+          rm -rf "$DATA_DIR/bedrock"
+          echo "Removed bedrock data (PC-only runtime). Ukuran data tersisa:"
+          du -sh "$DATA_DIR"
           echo "Pinned Minecraft data staged and generated."
 
       - name: Verify Minecraft 26.3 dependency compatibility
@@ -287,39 +307,51 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libnode.so' || { echo 'APK is missing the arm64 Node runtime'; exit 1; }
-          unzip -l "$APK" | grep -q 'lib/x86_64/libnode.so' || { echo 'APK is missing the x86_64 emulator Node runtime'; exit 1; }
-          # libnode.so butuh libc++_shared.so (DT_NEEDED kedua ABI). Tanpa
-          # -DANDROID_STL=c++_shared di Gradle, file ini tidak terkemas dan
-          # runtime gagal dimuat saat pertama kali jalan.
-          unzip -l "$APK" | grep -Fq 'lib/arm64-v8a/libc++_shared.so' || { echo 'APK is missing libc++_shared.so for arm64 (needed by libnode.so)'; exit 1; }
-          unzip -l "$APK" | grep -Fq 'lib/x86_64/libc++_shared.so' || { echo 'APK is missing libc++_shared.so for x86_64 (needed by libnode.so)'; exit 1; }
-          unzip -l "$APK" | grep -q 'assets/nodejs-project/main.js' || { echo 'APK is missing the Node project assets'; exit 1; }
-          unzip -l "$APK" | grep -q 'assets/nodejs-project/package.json' || { echo 'APK is missing the Node package manifest'; exit 1; }
-          for item in 'assets/nodejs-project/runtime-manifest.json' 'assets/nodejs-project/package-lock.json' 'assets/nodejs-project/runtime-pins.json' 'assets/nodejs-project/runtime-build-info.json' 'assets/nodejs-project/node_modules/mineflayer/package.json' 'assets/nodejs-project/node_modules/minecraft-protocol/package.json' 'assets/nodejs-project/node_modules/minecraft-data/package.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/dataPaths.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/pc/26.3/protocol.json'; do
-            unzip -l "$APK" | grep -Fq "$item" || { echo "APK is missing required runtime asset: $item"; exit 1; }
-          done
-          MANIFEST_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-manifest.json | jq -r '.lockfileSha256')"
-          APK_LOCK_SHA="$(unzip -p "$APK" assets/nodejs-project/package-lock.json | sha256sum | awk '{print $1}')"
-          test -n "$MANIFEST_SHA" && test "$MANIFEST_SHA" != 'GENERATED_BY_CI'
-          test "$MANIFEST_SHA" = "$APK_LOCK_SHA" || { echo 'APK package-lock SHA256 does not match embedded runtime manifest'; exit 1; }
-          APK_NODE_ELF="$(unzip -p "$APK" lib/arm64-v8a/libnode.so | file -)"
-          echo "$APK_NODE_ELF" | grep -qi 'ARM aarch64' || { echo 'APK libnode.so is not AArch64'; exit 1; }
-          APK_NODE_MARKER="$(unzip -p "$APK" lib/arm64-v8a/libnode.so | strings | grep -F '24.22.1' | head -n 1 || true)"
-          test -n "$APK_NODE_MARKER" || { echo 'APK contains a libnode.so without Node 24.22.1 marker'; exit 1; }
-          APK_ARM64_SHA="$(unzip -p "$APK" lib/arm64-v8a/libnode.so | sha256sum | awk '{print $1}')"
-          APK_X64_SHA="$(unzip -p "$APK" lib/x86_64/libnode.so | sha256sum | awk '{print $1}')"
-          INFO_ARM64_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-build-info.json | jq -r '.arm64LibnodeSha256')"
-          INFO_X64_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-build-info.json | jq -r '.x86_64LibnodeSha256')"
-          # Diagnostik: tampilkan hash & ukuran agar penyebab mismatch
-          # (mis. AGP men-strip libnode saat packaging) terlihat dari log.
-          echo "libnode SHA256 expected (staged jniLibs): arm64=$INFO_ARM64_SHA x86_64=$INFO_X64_SHA"
-          echo "libnode SHA256 actual (inside APK):       arm64=$APK_ARM64_SHA x86_64=$APK_X64_SHA"
-          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|x86_64)/libnode\.so' || true
-          test "$APK_ARM64_SHA" = "$INFO_ARM64_SHA" || { echo 'Embedded ARM64 runtime SHA does not match APK libnode.so'; exit 1; }
-          test "$APK_X64_SHA" = "$INFO_X64_SHA" || { echo 'Embedded x86_64 runtime SHA does not match APK libnode.so'; exit 1; }
+          # Split APK per ABI: verifikasi kedua file (arm64 untuk device
+          # fisik pengguna, x86_64 untuk emulator CI).
+          APK_ARM64="$PROJECT_DIR/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk"
+          APK_X64="$PROJECT_DIR/app/build/outputs/apk/debug/app-x86_64-debug.apk"
+          test -s "$APK_ARM64" || { echo 'Missing arm64 split APK'; exit 1; }
+          test -s "$APK_X64" || { echo 'Missing x86_64 split APK'; exit 1; }
+          test ! -e "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" || echo 'Catatan: universal APK masih ada (cek konfigurasi splits)'
+          ls -lh "$APK_ARM64" "$APK_X64"
+
+          verify_split() {
+            local APK="$1" ABI="$2" ARCH_PATTERN="$3" INFO_KEY="$4"
+            test -s "$APK"
+            unzip -l "$APK" | grep -Fq "lib/$ABI/libnode.so" || { echo "$APK missing libnode.so for $ABI"; exit 1; }
+            # libnode.so butuh libc++_shared.so (DT_NEEDED). Tanpa
+            # -DANDROID_STL=c++_shared di Gradle, runtime gagal dimuat.
+            unzip -l "$APK" | grep -Fq "lib/$ABI/libc++_shared.so" || { echo "$APK missing libc++_shared.so for $ABI (needed by libnode.so)"; exit 1; }
+            if [ "$ABI" = "arm64-v8a" ]; then
+              if unzip -l "$APK" | grep -Fq 'lib/x86_64/'; then echo 'arm64 split unexpectedly contains x86_64 libraries'; exit 1; fi
+            fi
+            unzip -l "$APK" | grep -Fq 'assets/nodejs-project/main.js' || { echo "$APK missing the Node project assets"; exit 1; }
+            for item in 'assets/nodejs-project/package.json' 'assets/nodejs-project/runtime-manifest.json' 'assets/nodejs-project/package-lock.json' 'assets/nodejs-project/runtime-pins.json' 'assets/nodejs-project/runtime-build-info.json' 'assets/nodejs-project/node_modules/mineflayer/package.json' 'assets/nodejs-project/node_modules/minecraft-protocol/package.json' 'assets/nodejs-project/node_modules/minecraft-data/package.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/dataPaths.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/pc/26.3/protocol.json'; do
+              unzip -l "$APK" | grep -Fq "$item" || { echo "$APK missing required runtime asset: $item"; exit 1; }
+            done
+            if unzip -l "$APK" | grep -Fq 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/bedrock/'; then echo "$APK still contains bedrock data (should be trimmed)"; exit 1; fi
+            local MANIFEST_SHA APK_LOCK_SHA
+            MANIFEST_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-manifest.json | jq -r '.lockfileSha256')"
+            APK_LOCK_SHA="$(unzip -p "$APK" assets/nodejs-project/package-lock.json | sha256sum | awk '{print $1}')"
+            test -n "$MANIFEST_SHA" && test "$MANIFEST_SHA" != 'GENERATED_BY_CI'
+            test "$MANIFEST_SHA" = "$APK_LOCK_SHA" || { echo 'APK package-lock SHA256 does not match embedded runtime manifest'; exit 1; }
+            local ELF_DESC
+            ELF_DESC="$(unzip -p "$APK" "lib/$ABI/libnode.so" | file -)"
+            echo "$ELF_DESC" | grep -Eqi "$ARCH_PATTERN" || { echo "$APK libnode.so wrong arch: $ELF_DESC"; exit 1; }
+            local MARKER
+            MARKER="$(unzip -p "$APK" "lib/$ABI/libnode.so" | strings | grep -F '24.22.1' | head -n 1 || true)"
+            test -n "$MARKER" || { echo "$APK libnode.so without Node 24.22.1 marker"; exit 1; }
+            local INFO_SHA APK_SHA
+            INFO_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-build-info.json | jq -r "$INFO_KEY")"
+            APK_SHA="$(unzip -p "$APK" "lib/$ABI/libnode.so" | sha256sum | awk '{print $1}')"
+            echo "libnode SHA256 [$ABI] expected=$INFO_SHA actual=$APK_SHA"
+            test "$APK_SHA" = "$INFO_SHA" || { echo "Embedded $ABI runtime SHA does not match APK libnode.so"; exit 1; }
+            unzip -l "$APK" | grep -E "lib/$ABI/libnode\.so" || true
+          }
+
+          verify_split "$APK_ARM64" "arm64-v8a" 'ARM aarch64' '.arm64LibnodeSha256'
+          verify_split "$APK_X64" "x86_64" 'x86-64' '.x86_64LibnodeSha256'
           echo 'APK packaging and runtime fingerprint checks passed.'
 
       # PERBAIKAN (2026-12-25): di runner GitHub, /dev/kvm ada tetapi user
@@ -350,7 +382,7 @@ jobs:
           cat > "$GITHUB_WORKSPACE/emulator-smoke.sh" <<'EOS'
           #!/usr/bin/env bash
           set -euo pipefail
-          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-x86_64-debug.apk"
           test -s "$APK"
           echo '[smoke] Menginstall APK...'
           adb install -r "$APK"
@@ -423,7 +455,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: BotDUTA-Android-0.4.0
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+            ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-x86_64-debug.apk
           if-no-files-found: warn
           retention-days: 14
 
