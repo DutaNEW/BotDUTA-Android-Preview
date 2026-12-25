@@ -317,12 +317,36 @@ jobs:
           test "$APK_X64_SHA" = "$INFO_X64_SHA" || { echo 'Embedded x86_64 runtime SHA does not match APK libnode.so'; exit 1; }
           echo 'APK packaging and runtime fingerprint checks passed.'
 
+      # PERBAIKAN (2026-12-25): di runner GitHub, /dev/kvm ada tetapi user
+      # runner tidak punya izin membukanya, sehingga android-emulator-runner
+      # (disable-linux-hw-accel: auto) menambahkan "-accel off". Emulator
+      # 37.3.x menolak emulasi software TCG tanpa opt-in dan langsung exit:
+      # "Software CPU emulation (-accel off) is not supported". Langkah ini
+      # memberi izin baca/tulis ke /dev/kvm (cara resmi dari dokumentasi
+      # action) agar akselerasi hardware aktif dan "-accel off" tidak
+      # ditambahkan. `|| true` pada trigger supaya kegagalan udev tidak
+      # membatalkan job — fallback TCG di bawah tetap menolong.
+      - name: Enable KVM group perms
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm || true
+          ls -l /dev/kvm || echo '/dev/kvm not present on this runner; TCG fallback will be used'
+
       - name: Android emulator runtime smoke (must report Node 24 + Minecraft 26.3)
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Fallback: bila KVM tetap tidak tersedia, emulator 37.3.x hanya
+          # mau jalan dengan emulasi software (TCG) bila env ini disetel.
+          # Bila KVM aktif, env ini tidak berpengaruh.
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: 35
           arch: x86_64
           profile: pixel_6
+          # Boot TCG jauh lebih lambat daripada KVM — beri waktu 20 menit
+          # (default action hanya 600 detik).
+          emulator-boot-timeout: 1200
           script: |
             set -euo pipefail
             APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
@@ -330,11 +354,13 @@ jobs:
             adb reverse tcp:3210 tcp:3210
             adb shell am force-stop site.serbatools.botduta || true
             adb shell monkey -p site.serbatools.botduta 1
-            for i in $(seq 1 60); do
+            # Polling lebih lama: startup Node + load dependensi di
+            # emulator (apalagi bila fallback ke TCG) bisa > 2 menit.
+            for i in $(seq 1 180); do
               if curl -fsS http://127.0.0.1:3210/runtime-diagnostics -o runtime-diagnostics.json; then break; fi
               sleep 2
             done
-            test -s runtime-diagnostics.json || { adb logcat -d -s BotDUTA:E; echo 'Runtime API did not start on emulator'; exit 1; }
+            test -s runtime-diagnostics.json || { echo '--- logcat tail ---'; adb logcat -d | tail -200; echo 'Runtime API did not start on emulator'; exit 1; }
             cat runtime-diagnostics.json
             jq -e '.runtimeReady == true and .node == "v24.22.1" and .nodeMobile == "24.22.1-0" and .minecraftData26_3.protocolVersion == 777 and .pinsVerified == true and .lockfileVerified == true' runtime-diagnostics.json
 
