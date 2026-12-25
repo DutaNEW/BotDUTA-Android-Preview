@@ -209,7 +209,7 @@ function defaultSettings() {
       stableConnectionMs: 30000
     },
     autologin: {
-      promptDetectionTimeout: 15000,
+      promptDetectionTimeout: 30000,
       responseTimeout: 30000,
       moveDelay: 4000,
       loadDelay: 10000,
@@ -244,7 +244,13 @@ function defaultSettings() {
         'berhasil mendaftar',
         'pendaftaran berhasil',
         'berhasil masuk',
-        'login berhasil'
+        'login berhasil',
+        'logged in successfully',
+        'authentication successful',
+        'you are now logged in',
+        'already logged in',
+        'sudah login',
+        'berhasil login'
       ]
     },
     webhook: {
@@ -279,6 +285,12 @@ function sanitizeSettings(raw) {
   const rec = s.reconnect || {}
   const auth = s.autologin || {}
   const wh = s.webhook || {}
+  // Pola auth adalah detektor tambahan: gabungkan default + tersimpan agar
+  // pola baru tetap bekerja pada instalasi lama, dan array kosong di file
+  // lama tidak mematikan deteksi login. Timeout <= 0 dianggap tidak valid
+  // (form bisa menyimpan 0 untuk kolom kosong) -> pakai default.
+  const unionPatterns = (...lists) => [...new Set(lists.flatMap(l => asStrArray(l, [])))]
+  const posTimeout = (v, fb, min, max) => (Number(v) > 0 ? asNum(v, fb, min, max) : fb)
 
   let mcVersion = app.minecraftVersion
   if (mcVersion === 'auto' || mcVersion === '' || mcVersion == null) mcVersion = false
@@ -361,16 +373,16 @@ function sanitizeSettings(raw) {
       stableConnectionMs: asNum(rec.stableConnectionMs, d.reconnect.stableConnectionMs, 0, 86400000)
     },
     autologin: {
-      promptDetectionTimeout: asNum(auth.promptDetectionTimeout, d.autologin.promptDetectionTimeout, 1000, 300000),
-      responseTimeout: asNum(auth.responseTimeout, d.autologin.responseTimeout, 1000, 600000),
+      promptDetectionTimeout: posTimeout(auth.promptDetectionTimeout, d.autologin.promptDetectionTimeout, 1000, 300000),
+      responseTimeout: posTimeout(auth.responseTimeout, d.autologin.responseTimeout, 1000, 600000),
       moveDelay: asNum(auth.moveDelay, d.autologin.moveDelay, 0, 120000),
       loadDelay: asNum(auth.loadDelay, d.autologin.loadDelay, 0, 300000),
       randomMoveDelay: asNum(auth.randomMoveDelay, d.autologin.randomMoveDelay, 0, 120000),
       registerCommand: asStr(auth.registerCommand, d.autologin.registerCommand),
       loginCommand: asStr(auth.loginCommand, d.autologin.loginCommand),
-      registerPromptPatterns: asStrArray(auth.registerPromptPatterns, d.autologin.registerPromptPatterns),
-      loginPromptPatterns: asStrArray(auth.loginPromptPatterns, d.autologin.loginPromptPatterns),
-      successPatterns: asStrArray(auth.successPatterns, d.autologin.successPatterns)
+      registerPromptPatterns: unionPatterns(d.autologin.registerPromptPatterns, auth.registerPromptPatterns),
+      loginPromptPatterns: unionPatterns(d.autologin.loginPromptPatterns, auth.loginPromptPatterns),
+      successPatterns: unionPatterns(d.autologin.successPatterns, auth.successPatterns)
     },
     webhook: {
       enabled: asBool(wh.enabled, d.webhook.enabled),
