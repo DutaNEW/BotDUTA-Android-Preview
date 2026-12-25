@@ -9,7 +9,9 @@ const { sendWebhook } = require('../webhook')
 // Config AutoLogin ditulis dari settings aplikasi saat boot. Bila file
 // settings lama menyimpan array pola kosong / timeout 0, deteksi login tidak
 // boleh ikut mati — pola config karena itu SELALU digabung dengan fallback
-// bawaan ini, dan timeout diberi lantai yang masuk akal.
+// bawaan ini, dan timeout diberi lantai yang masuk akal. Daftar fallback di
+// file ini adalah sumber utama; salinannya di defaultSettings main.js dan
+// botduta/features/autologin/config.js harus selalu sama persis.
 const FALLBACK_REGISTER_PROMPT_PATTERNS = [
   '\\bnot registered\\b', '\\bunregistered\\b',
   '\\b(register|registration)\\b.{0,80}\\b(/register|password|account)\\b',

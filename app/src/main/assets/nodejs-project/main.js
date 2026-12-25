@@ -208,6 +208,8 @@ function defaultSettings() {
       multiplier: 2,
       stableConnectionMs: 30000
     },
+    // Daftar pola di bawah disalin dari FALLBACK_* di
+    // botduta/features/autologin/engine.js (sumber utama) — jaga selalu sama.
     autologin: {
       promptDetectionTimeout: 30000,
       responseTimeout: 30000,
@@ -222,13 +224,27 @@ function defaultSettings() {
         '\\b(register|registration)\\b.{0,80}\\b(/register|password|account)\\b',
         '\\b(please|must|need to|you need to)\\b.{0,50}\\b(register|registration)\\b',
         '\\b/register\\b',
-        '\\bbelum terdaftar\\b'
+        '\\bbelum terdaftar\\b',
+        '\\bregister\\b',
+        'silakan.{0,40}daftar',
+        'belum.{0,20}daftar',
+        'daftar terlebih dahulu',
+        'daftar dulu',
+        'buat.{0,20}akun',
+        '\\bpendaftaran\\b'
       ],
       loginPromptPatterns: [
         'you need to use\\s*/login',
         '\\b(login|log in|sign in)\\b.{0,80}\\b(/login|password|account)\\b',
         '\\b(please|must|need to|you need to)\\b.{0,50}\\b(login|log in|sign in)\\b',
-        '\\b/login\\b'
+        '\\b/login\\b',
+        '\\blogin\\b',
+        'silakan.{0,40}(login|masuk)',
+        'masuk dengan.{0,30}password',
+        '(login|masuk) terlebih dahulu',
+        'ketik.{0,30}/login',
+        'gunakan.{0,30}/login',
+        'sudah punya akun.{0,60}login'
       ],
       successPatterns: [
         'if you do not want to login next time',
@@ -250,7 +266,16 @@ function defaultSettings() {
         'you are now logged in',
         'already logged in',
         'sudah login',
-        'berhasil login'
+        'berhasil login',
+        'login sukses',
+        'sukses login',
+        'selamat datang kembali',
+        'autentikasi berhasil',
+        'anda sudah login',
+        'kamu sudah login',
+        'password benar',
+        'kata sandi benar',
+        'berhasil terdaftar'
       ]
     },
     webhook: {
@@ -373,8 +398,8 @@ function sanitizeSettings(raw) {
       stableConnectionMs: asNum(rec.stableConnectionMs, d.reconnect.stableConnectionMs, 0, 86400000)
     },
     autologin: {
-      promptDetectionTimeout: posTimeout(auth.promptDetectionTimeout, d.autologin.promptDetectionTimeout, 1000, 300000),
-      responseTimeout: posTimeout(auth.responseTimeout, d.autologin.responseTimeout, 1000, 600000),
+      promptDetectionTimeout: posTimeout(auth.promptDetectionTimeout, d.autologin.promptDetectionTimeout, 30000, 300000),
+      responseTimeout: posTimeout(auth.responseTimeout, d.autologin.responseTimeout, 30000, 600000),
       moveDelay: asNum(auth.moveDelay, d.autologin.moveDelay, 0, 120000),
       loadDelay: asNum(auth.loadDelay, d.autologin.loadDelay, 0, 300000),
       randomMoveDelay: asNum(auth.randomMoveDelay, d.autologin.randomMoveDelay, 0, 120000),
@@ -869,7 +894,7 @@ async function runConnection(entry, profile) {
     bot.on('connect', () => {
       entry.status = 'CONNECTING'
       entry.message = 'TCP tersambung; menunggu handshake/login Minecraft'
-      console.log(`[${bot.username}] Connected to transport.`)
+      console.log(`[${profile.username}] Connected to transport.`)
     })
     bot.on('login', async () => {
       entry.status = 'LOGGED_IN'
@@ -898,9 +923,10 @@ async function runConnection(entry, profile) {
           entry.authResult = authResult
           if (live.get(profile.id) !== entry || entry.bot !== bot) return
           entry.status = 'CONNECTED'
+          const authLabels = { logging_in: 'login', registering: 'register', already_authenticated: 'sudah login', not_required: 'tanpa prompt auth' }
           entry.message = authResult && authResult.success === false
-            ? 'Terhubung, tetapi autentikasi server belum terkonfirmasi (lihat Console)'
-            : 'Bot masuk dunia Minecraft'
+            ? 'Terhubung, tetapi autentikasi belum terkonfirmasi: ' + (authResult.reason || 'lihat Console')
+            : `Bot masuk dunia Minecraft (auth: ${authLabels[authResult && authResult.method] || (authResult && authResult.method) || '-'})`
         } else {
           if (profile.targetServer) {
             try { bot.chat(profile.targetServer) } catch (_) {}

@@ -1,3 +1,7 @@
+// Catatan jalur: ini jalur desktop BotDUTA asli (startBot dipakai core/engine.js).
+// Aplikasi Android TIDAK memakai file ini — jalur Android adalah runConnection()
+// di nodejs-project/main.js. Helper bersama (buffer pra-spawn, teks NBT, auth)
+// tinggal di features/autologin/engine.js agar kedua jalur tidak drift.
 const mineflayer = require('mineflayer')
 const appConfig = require('../../config/app.config')
 const featureConfig = require('../../config/features.config')
@@ -47,7 +51,7 @@ function startBot(options, startOptions = {}) {
   // server sering tiba saat join, sebelum event 'spawn' Mineflayer).
   attachEarlyTextBuffer(bot)
 
-  bot.on('connect', () => console.log(`[${bot.username}] Connected to transport.`))
+  bot.on('connect', () => console.log(`[${options.username}] Connected to transport.`))
   bot.on('login', async () => {
     state.current = 'ONLINE'
     registry.add(bot)

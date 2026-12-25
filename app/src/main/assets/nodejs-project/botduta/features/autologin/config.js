@@ -1,4 +1,6 @@
 // AutoAuth HAMA UNIVERSE
+// Daftar pola di file ini disalin dari FALLBACK_* di engine.js — jaga selalu sama.
+// (Di Android file ini di-generate ulang dari settings aplikasi saat boot.)
 module.exports = {
   // Beri waktu agar pesan chat/title awal server sempat diterima.
   // 30 dtk: beri ruang untuk server yang mengirim prompt login/title agak
@@ -22,14 +24,28 @@ module.exports = {
     '\\b(register|registration)\\b.{0,80}\\b(/register|password|account)\\b',
     '\\b(please|must|need to|you need to)\\b.{0,50}\\b(register|registration)\\b',
     '\\b/register\\b',
-    '\\bbelum terdaftar\\b'
+    '\\bbelum terdaftar\\b',
+    '\\bregister\\b',
+    'silakan.{0,40}daftar',
+    'belum.{0,20}daftar',
+    'daftar terlebih dahulu',
+    'daftar dulu',
+    'buat.{0,20}akun',
+    '\\bpendaftaran\\b'
   ],
 
   loginPromptPatterns: [
     'you need to use\\s*/login',
     '\\b(login|log in|sign in)\\b.{0,80}\\b(/login|password|account)\\b',
     '\\b(please|must|need to|you need to)\\b.{0,50}\\b(login|log in|sign in)\\b',
-    '\\b/login\\b'
+    '\\b/login\\b',
+    '\\blogin\\b',
+    'silakan.{0,40}(login|masuk)',
+    'masuk dengan.{0,30}password',
+    '(login|masuk) terlebih dahulu',
+    'ketik.{0,30}/login',
+    'gunakan.{0,30}/login',
+    'sudah punya akun.{0,60}login'
   ],
 
   // Pesan ini muncul setelah autentikasi HAMA berhasil. Pemberitahuan email
@@ -54,6 +70,15 @@ module.exports = {
     'you are now logged in',
     'already logged in',
     'sudah login',
-    'berhasil login'
+    'berhasil login',
+    'login sukses',
+    'sukses login',
+    'selamat datang kembali',
+    'autentikasi berhasil',
+    'anda sudah login',
+    'kamu sudah login',
+    'password benar',
+    'kata sandi benar',
+    'berhasil terdaftar'
   ]
 }
