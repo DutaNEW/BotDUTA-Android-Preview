@@ -3,80 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0B120C">
+<meta name="theme-color" content="#EAF4E2">
 <title>BotDUTA Android</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%208%208%27%3E%3Crect%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%2357B53E%27%2F%3E%3Cg%20fill%3D%27%2313260E%27%3E%3Crect%20x%3D%271%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%276%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%276%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root{--bg:#0B120C;--panel:#121E12;--panel2:#1B2C1C;--line:#2E4B31;--muted:#97AC96;--text:#EFF8EC;--blue:#67C94B;--green:#8FE388;--amber:#f6bd60;--red:#ff7185}
+:root{--bg:#EAF4E2;--panel:#FFFFFF;--panel2:#E4F3D9;--line:#BFD9AF;--muted:#5C7560;--text:#19301B;--blue:#3E9B2F;--green:#2F7D32;--amber:#9A6700;--red:#BE2A3C}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:88px}
 button,input,select,textarea{font:inherit}input,select,textarea{font-size:16px!important;touch-action:manipulation;user-select:text;-webkit-user-select:text}
 input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outline:2px solid #67C94B33!important}
 .app{max-width:600px;margin:auto;padding:18px 16px 24px}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
-.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#7BD84F,#3E9B2F);display:grid;place-items:center;font-size:21px;font-weight:900;box-shadow:0 8px 25px #1E4D1655}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:12px;overflow:hidden;background:#57B53E;display:grid;place-items:center;font-size:21px;font-weight:900;box-shadow:0 8px 25px #1E4D1655}
 .brand b{font-size:17px;letter-spacing:.5px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
 .avatar{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--blue);font-weight:700}
 .eyebrow{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:700}
 .heading{font-size:26px;font-weight:800;margin:5px 0 3px}.sub{color:var(--muted);font-size:12px;line-height:1.5}
-.hero{background:linear-gradient(120deg,#16351B,#122714 60%,#1A301B);border:1px solid #35663A;border-radius:20px;padding:17px;margin:18px 0}
+.hero{background:#57B53E;border:1px solid #35663A;border-radius:20px;padding:17px;margin:18px 0}
 .hero-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .hero strong{font-size:16px}
-.pill{border-radius:99px;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.5px;background:#3b2e19;color:var(--amber);white-space:nowrap}
-.pill.on{background:#153c32;color:var(--green)}.pill.err{background:#3d1d27;color:var(--red)}
-.hero p{color:#B9D2B4;font-size:12px;line-height:1.5;margin:8px 0 14px}
+.pill{border-radius:99px;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.5px;background:#F6EBC8;color:var(--amber);white-space:nowrap}
+.pill.on{background:#DFF3D3;color:var(--green)}.pill.err{background:#FBE0E6;color:var(--red)}
+.hero p{color:#17301A;font-size:12px;line-height:1.5;margin:8px 0 14px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#0C1A0DCC;border:1px solid #2F5C33;border-radius:12px;padding:10px;min-width:0}
+.stat{background:#FFFFFFE8;border:1px solid #2F7D32;border-radius:12px;padding:10px;min-width:0}
 .stat b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stat span{color:#9DB89A;font-size:10px}
+.stat span{color:#46604A;font-size:10px}
 .section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px}
-.section-head h2{font-size:15px;margin:0}.link{color:var(--blue);background:none;border:0;font-size:11px;font-weight:700}
+.section-head h2{font-size:15px;margin:0}.link{color:#2F7D32;background:none;border:0;font-size:11px;font-weight:700}
 .bot{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
 .bot-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .bot-name{font-weight:750;font-size:15px}.server{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.45;word-break:break-word}
 .bot-actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
 .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 13px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer}
 .btn.primary{background:var(--blue);border-color:var(--blue);color:#071321}
-.btn.danger{background:#3d1d27;border-color:#6b2a3a;color:var(--red)}
+.btn.danger{background:#FBE0E6;border-color:#E8A7B5;color:var(--red)}
 .btn.stop{color:var(--red)}.btn:active{filter:brightness(1.25)}
-.tag{font-size:9px;color:var(--amber);background:#3b2e19;padding:4px 7px;border-radius:20px;font-weight:800;white-space:nowrap}
-.tag.green{color:var(--green);background:#153c32}.tag.red{color:var(--red);background:#3d1d27}.tag.blue{color:var(--blue);background:#1E4023}.tag.grey{color:var(--muted);background:#232f42}
+.tag{font-size:9px;color:var(--amber);background:#F6EBC8;padding:4px 7px;border-radius:20px;font-weight:800;white-space:nowrap}
+.tag.green{color:var(--green);background:#DFF3D3}.tag.red{color:var(--red);background:#FBE0E6}.tag.blue{color:#2F7D32;background:#DFF3D3}.tag.grey{color:var(--muted);background:#232f42}
 .feat-chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .chip{font-size:10px;padding:4px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:var(--panel2)}
-.chip.on{color:var(--green);border-color:#1f5c44;background:#12291f}
+.chip.on{color:var(--green);border-color:#7FBF6B;background:#E2F4D7}
 .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .feature{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px;min-width:0}
 .feature-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.feature-icon{width:30px;height:30px;border-radius:10px;background:#23402A;display:grid;place-items:center;font-size:15px;flex:none}
+.feature-icon{width:30px;height:30px;border-radius:10px;background:#DFF3D3;display:grid;place-items:center;font-size:15px;flex:none}
 .feature b{font-size:12px;display:block;margin-top:9px}.feature small{color:var(--muted);font-size:10px;line-height:1.4;display:block;margin-top:2px}
-.switch{appearance:none;-webkit-appearance:none;width:35px;height:20px;border-radius:20px;background:#39465a;position:relative;outline:none;flex:none;transition:.2s;border:0;padding:0}
+.switch{appearance:none;-webkit-appearance:none;width:35px;height:20px;border-radius:20px;background:#B7C9AE;position:relative;outline:none;flex:none;transition:.2s;border:0;padding:0}
 .switch:before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
 .switch:checked{background:#57B53E}.switch:checked:before{left:18px}
 .activity{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 13px}
-.log{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #243A26;font-size:11px;line-height:1.45}
+.log{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #DCEBD2;font-size:11px;line-height:1.45}
 .log:last-child{border:0}.time{color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
 .ok{color:var(--green)}.warn{color:var(--amber)}.err{color:var(--red)}.muted{color:var(--muted)}
-.nav{position:fixed;bottom:0;left:0;right:0;background:#0C150C;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:9px 8px max(10px,env(safe-area-inset-bottom))}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#F4FAEE;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:9px 8px max(10px,env(safe-area-inset-bottom))}
 .nav-inner{display:flex;max-width:600px;width:100%;justify-content:space-around}
 .nav button{background:none;border:0;color:var(--muted);font-size:10px;display:grid;gap:3px;justify-items:center;padding:4px 10px;cursor:pointer}
-.nav button span{font-size:18px}.nav button.active{color:var(--blue)}
+.nav button span{font-size:18px}.nav button.active{color:#2F7D32;font-weight:800}
 .page{display:none}.page.active{display:block}
 .field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px;line-height:1.4}
-.field input,.field select,.field textarea{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text);outline:none}
+.field input,.field select,.field textarea{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text);outline:none}
 .field textarea{line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px!important}
 .field .hint{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.45}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .config-card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:11px}
 .config-card h3{font-size:13px;margin:0 0 4px}.config-card>p{font-size:11px;color:var(--muted);margin:0 0 6px;line-height:1.5}
-.notice{font-size:11px;line-height:1.55;color:#C4D8C2;background:#16281A;border:1px solid #33573A;border-radius:12px;padding:12px;margin-top:15px;white-space:pre-wrap;word-break:break-word}
-.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#e8f1ff;color:#0a1422;border-radius:12px;padding:11px 16px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:92vw;text-align:center}
+.notice{font-size:11px;line-height:1.55;color:#2F4A2E;background:#E6F3DA;border:1px solid #AACFA0;border-radius:12px;padding:12px;margin-top:15px;white-space:pre-wrap;word-break:break-word}
+.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#EFFADF;color:#0a1422;border-radius:12px;padding:11px 16px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:92vw;text-align:center}
 .toast.show{opacity:1}
 .checkrow{display:flex;align-items:center;gap:9px;margin:10px 0;color:var(--muted);font-size:12px;cursor:pointer}
 .checkrow input{width:18px;height:18px;flex:none}
-.switchrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #1d2a3f}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #DCEBD2}
 .switchrow:last-child{border-bottom:0}
 .switchrow .lab b{font-size:12px;display:block}.switchrow .lab small{color:var(--muted);font-size:10px;line-height:1.4;display:block;margin-top:2px}
 /* Console */
-.console-box{background:#060B06;border:1px solid var(--line);border-radius:14px;padding:12px;height:46vh;min-height:300px;overflow-y:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
+.console-box{background:#0E1F0D;border:1px solid var(--line);border-radius:14px;padding:12px;height:46vh;min-height:300px;overflow-y:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
 .logline{font-size:11px;line-height:1.55;padding:2px 0;border-bottom:1px solid #16241A;word-break:break-word;white-space:pre-wrap}
 .logline .lt{color:#6E8A6E}.logline.lvl-error{color:#ff9aa8}.logline.lvl-warn{color:#f6c97a}.logline.lvl-info{color:#CBE8C8}
 .logline .cmd{color:var(--blue);font-weight:700}
@@ -86,11 +87,11 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 .empty{text-align:center;color:var(--muted);padding:22px 14px;font-size:12px;line-height:1.6}
 
 /* Tema hijau pixel */
-.hero{background-image:linear-gradient(120deg,#16351B,#122714 60%,#1A301B),repeating-linear-gradient(0deg,transparent 0 23px,#ffffff07 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,#ffffff07 23px 24px)}
+
 .logo{border-radius:12px;box-shadow:0 4px 0 #1E4D16,0 10px 24px #00000055}
 .logo svg{display:block}
 .config-card h3{border-left:4px solid var(--blue);padding-left:9px;line-height:1.35}
-.editor-group{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--blue);margin:16px 0 2px}
+.editor-group{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#2F7D32;margin:16px 0 2px}
 .cfg-chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
 .cfg-chips a{font-size:11px;font-weight:700;color:var(--text);text-decoration:none;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:7px 12px}
 .cfg-chips a:active{background:var(--blue);color:#0B120C}
@@ -101,7 +102,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 <body>
 <main class="app">
 <header class="top">
-  <div class="brand"><div class="logo"><svg width="26" height="33" viewBox="0 0 32 40" fill="#0B120C" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="8" y="0" width="8" height="8"/><rect x="16" y="0" width="8" height="8"/><rect x="24" y="0" width="8" height="8"/><rect x="0" y="8" width="8" height="8"/><rect x="24" y="8" width="8" height="8"/><rect x="0" y="16" width="8" height="8"/><rect x="8" y="16" width="8" height="8"/><rect x="16" y="16" width="8" height="8"/><rect x="24" y="16" width="8" height="8"/><rect x="0" y="24" width="8" height="8"/><rect x="24" y="24" width="8" height="8"/><rect x="0" y="32" width="8" height="8"/><rect x="8" y="32" width="8" height="8"/><rect x="16" y="32" width="8" height="8"/><rect x="24" y="32" width="8" height="8"/></svg></div><div><b>BOTDUTA</b><small>ANDROID · FULL FEATURES v0.4.0</small></div></div>
+  <div class="brand"><div class="logo"><svg width="42" height="42" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><rect x="0" y="0" width="1" height="1" fill="#63BE45"/><rect x="1" y="0" width="1" height="1" fill="#63BE45"/><rect x="2" y="0" width="1" height="1" fill="#4DAF36"/><rect x="3" y="0" width="1" height="1" fill="#4DAF36"/><rect x="4" y="0" width="1" height="1" fill="#6CC451"/><rect x="5" y="0" width="1" height="1" fill="#6CC451"/><rect x="6" y="0" width="1" height="1" fill="#57B53E"/><rect x="7" y="0" width="1" height="1" fill="#57B53E"/><rect x="0" y="1" width="1" height="1" fill="#63BE45"/><rect x="1" y="1" width="1" height="1" fill="#63BE45"/><rect x="2" y="1" width="1" height="1" fill="#4DAF36"/><rect x="3" y="1" width="1" height="1" fill="#4DAF36"/><rect x="4" y="1" width="1" height="1" fill="#6CC451"/><rect x="5" y="1" width="1" height="1" fill="#6CC451"/><rect x="6" y="1" width="1" height="1" fill="#57B53E"/><rect x="7" y="1" width="1" height="1" fill="#57B53E"/><rect x="0" y="2" width="1" height="1" fill="#57B53E"/><rect x="1" y="2" width="1" height="1" fill="#13260E"/><rect x="2" y="2" width="1" height="1" fill="#13260E"/><rect x="3" y="2" width="1" height="1" fill="#63BE45"/><rect x="4" y="2" width="1" height="1" fill="#4DAF36"/><rect x="5" y="2" width="1" height="1" fill="#13260E"/><rect x="6" y="2" width="1" height="1" fill="#13260E"/><rect x="7" y="2" width="1" height="1" fill="#6CC451"/><rect x="0" y="3" width="1" height="1" fill="#57B53E"/><rect x="1" y="3" width="1" height="1" fill="#13260E"/><rect x="2" y="3" width="1" height="1" fill="#13260E"/><rect x="3" y="3" width="1" height="1" fill="#13260E"/><rect x="4" y="3" width="1" height="1" fill="#13260E"/><rect x="5" y="3" width="1" height="1" fill="#13260E"/><rect x="6" y="3" width="1" height="1" fill="#13260E"/><rect x="7" y="3" width="1" height="1" fill="#6CC451"/><rect x="0" y="4" width="1" height="1" fill="#6CC451"/><rect x="1" y="4" width="1" height="1" fill="#6CC451"/><rect x="2" y="4" width="1" height="1" fill="#57B53E"/><rect x="3" y="4" width="1" height="1" fill="#13260E"/><rect x="4" y="4" width="1" height="1" fill="#13260E"/><rect x="5" y="4" width="1" height="1" fill="#63BE45"/><rect x="6" y="4" width="1" height="1" fill="#4DAF36"/><rect x="7" y="4" width="1" height="1" fill="#4DAF36"/><rect x="0" y="5" width="1" height="1" fill="#6CC451"/><rect x="1" y="5" width="1" height="1" fill="#6CC451"/><rect x="2" y="5" width="1" height="1" fill="#13260E"/><rect x="3" y="5" width="1" height="1" fill="#13260E"/><rect x="4" y="5" width="1" height="1" fill="#13260E"/><rect x="5" y="5" width="1" height="1" fill="#13260E"/><rect x="6" y="5" width="1" height="1" fill="#4DAF36"/><rect x="7" y="5" width="1" height="1" fill="#4DAF36"/><rect x="0" y="6" width="1" height="1" fill="#4DAF36"/><rect x="1" y="6" width="1" height="1" fill="#4DAF36"/><rect x="2" y="6" width="1" height="1" fill="#13260E"/><rect x="3" y="6" width="1" height="1" fill="#6CC451"/><rect x="4" y="6" width="1" height="1" fill="#57B53E"/><rect x="5" y="6" width="1" height="1" fill="#13260E"/><rect x="6" y="6" width="1" height="1" fill="#63BE45"/><rect x="7" y="6" width="1" height="1" fill="#63BE45"/><rect x="0" y="7" width="1" height="1" fill="#4DAF36"/><rect x="1" y="7" width="1" height="1" fill="#4DAF36"/><rect x="2" y="7" width="1" height="1" fill="#6CC451"/><rect x="3" y="7" width="1" height="1" fill="#6CC451"/><rect x="4" y="7" width="1" height="1" fill="#57B53E"/><rect x="5" y="7" width="1" height="1" fill="#57B53E"/><rect x="6" y="7" width="1" height="1" fill="#63BE45"/><rect x="7" y="7" width="1" height="1" fill="#63BE45"/></svg></div><div><b>BOTDUTA</b><small>ANDROID · FULL FEATURES v0.4.0</small></div></div>
   <button class="avatar" onclick="toast('BotDUTA Android — runtime lokal di HP kamu')">DU</button>
 </header>
 
@@ -215,7 +216,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
   <div class="eyebrow">Realtime</div><div class="heading">Console</div>
   <div class="sub">Log engine BotDUTA secara langsung (termasuk AutoLogin, Attack, Fishing, AutoBuy, Macro, Reconnect). Kirim perintah seperti di versi desktop.</div>
   <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center">
-    <select id="consoleBotFilter" onchange="applyLogFilter()" style="flex:1;min-width:140px;padding:10px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text)">
+    <select id="consoleBotFilter" onchange="applyLogFilter()" style="flex:1;min-width:140px;padding:10px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text)">
       <option value="">Semua bot</option>
     </select>
     <label class="checkrow" style="margin:0"><input type="checkbox" id="chkAutoscroll" checked> Auto-scroll</label>
@@ -241,7 +242,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
   </div>
   <div style="display:flex;gap:8px">
     <input id="consoleInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ketik perintah console… contoh: fish DutaNEKO"
-      style="flex:1;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text)"
+      style="flex:1;padding:12px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text)"
       onkeydown="if(event.key==='Enter'){sendConsoleCommand()}">
     <button class="btn primary" style="padding:12px 16px" onclick="sendConsoleCommand()">Kirim</button>
   </div>
@@ -250,8 +251,8 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
     <h3>💬 Quick Chat ke Bot</h3>
     <p>Kirim chat atau perintah server langsung (mis. <code>/sell all</code>, <code>/shard</code>, <code>/server survival</code>) tanpa format console.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <select id="chatBotSelect" style="flex:1;min-width:130px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text)"></select>
-      <input id="chatInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pesan / perintah…" style="flex:2;min-width:160px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text)" onkeydown="if(event.key==='Enter'){sendQuickChat()}">
+      <select id="chatBotSelect" style="flex:1;min-width:130px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text)"></select>
+      <input id="chatInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pesan / perintah…" style="flex:2;min-width:160px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text)" onkeydown="if(event.key==='Enter'){sendQuickChat()}">
       <button class="btn primary" style="padding:11px 15px" onclick="sendQuickChat()">Chat</button>
     </div>
   </div>
