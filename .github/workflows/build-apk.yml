@@ -73,8 +73,16 @@ jobs:
         with:
           node-version: '24'
 
+      # PERBAIKAN (2026-12-25): setup-android@v3 memasang paket legacy
+      # "tools" yang sudah dihapus Google dari SDK repository, sehingga
+      # sdkmanager gagal: "Warning: Failed to find package 'tools'".
+      # v4 (fix sejak 4.0.2) tidak lagi meminta paket tools. Daftar paket
+      # ditulis eksplisit supaya perubahan default action di masa depan
+      # tidak bisa merusak langkah ini tanpa terlihat di diff.
       - name: Set up Android SDK and NDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Install CMake and NDK
         run: sdkmanager "cmake;3.22.1" "ndk;27.2.12479018"
