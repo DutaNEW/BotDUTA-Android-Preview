@@ -352,17 +352,25 @@ jobs:
           set -euo pipefail
           APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
+          echo '[smoke] Menginstall APK...'
           adb install -r "$APK"
           adb reverse tcp:3210 tcp:3210
           adb shell am force-stop site.serbatools.botduta || true
+          echo '[smoke] Menjalankan aplikasi...'
           adb shell monkey -p site.serbatools.botduta 1
-          # Polling lebih lama: startup Node + load dependensi di
-          # emulator (apalagi bila fallback ke TCG) bisa > 2 menit.
-          for i in $(seq 1 180); do
+          # Polling s.d. 8 menit: ekstraksi runtime pertama kali (ratusan MB
+          # node_modules) + startup Node di emulator bisa memakan waktu.
+          # Setiap 30 percobaan (60 dtk) cetak progres + snapshot logcat
+          # BotDUTA agar penyebab keterlambatan/kegagalan terlihat dari log.
+          for i in $(seq 1 240); do
             if curl -fsS http://127.0.0.1:3210/runtime-diagnostics -o runtime-diagnostics.json; then break; fi
+            if [ $((i % 30)) -eq 0 ]; then
+              echo "[smoke] diagnostics belum siap (percobaan $i/240, pid=$(adb shell pidof site.serbatools.botduta 2>/dev/null || echo none))"
+              adb logcat -d -s BotDUTA:I AndroidRuntime:E | tail -20
+            fi
             sleep 2
           done
-          test -s runtime-diagnostics.json || { echo '--- BotDUTA/AndroidRuntime logcat ---'; adb logcat -d -s BotDUTA:E AndroidRuntime:E; echo '--- logcat tail ---'; adb logcat -d | tail -200; echo 'Runtime API did not start on emulator'; exit 1; }
+          test -s runtime-diagnostics.json || { echo '--- BotDUTA/AndroidRuntime logcat ---'; adb logcat -d -s BotDUTA:I AndroidRuntime:E; echo '--- logcat tail ---'; adb logcat -d | tail -200; echo 'Runtime API did not start on emulator'; exit 1; }
           cat runtime-diagnostics.json
           jq -e '.runtimeReady == true and .node == "v24.22.1" and .nodeMobile == "24.22.1-0" and .minecraftData26_3.protocolVersion == 777 and .pinsVerified == true and .lockfileVerified == true' runtime-diagnostics.json
           EOS
