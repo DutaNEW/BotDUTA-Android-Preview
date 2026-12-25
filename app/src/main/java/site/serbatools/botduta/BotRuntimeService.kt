@@ -12,7 +12,7 @@ import android.os.PowerManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import java.io.File
-import java.io.FileOutputStream
+import java.util.zip.ZipFile
 
 /**
  * Foreground service pemilik runtime Node.js lokal (main.js).
@@ -133,6 +133,7 @@ class BotRuntimeService : Service() {
                 require(File(projectDir, "runtime-build-info.json").isFile) { "runtime-build-info.json tidak ikut terkemas" }
                 // argv[2] = filesDir (folder data persisten): profil bot,
                 // settings global dan log console disimpan di sana oleh main.js.
+                Log.i(TAG, "Memulai Node runtime (main=${File(projectDir, "main.js").absolutePath}, data=${filesDir.absolutePath})")
                 val exitCode = startNodeWithArguments(
                     arrayOf("node", File(projectDir, "main.js").absolutePath, filesDir.absolutePath)
                 )
@@ -183,7 +184,8 @@ class BotRuntimeService : Service() {
         }
 
         projectDir.deleteRecursively()
-        copyAssetFolder("nodejs-project", projectDir)
+        Log.i(TAG, "Mulai ekstraksi runtime ke ${projectDir.absolutePath}")
+        extractNodeProjectAssets(projectDir)
         runtimeMarker.writeText(expectedManifest)
 
         if (backedUp) {
@@ -206,17 +208,36 @@ class BotRuntimeService : Service() {
         }
     }
 
-    private fun copyAssetFolder(assetPath: String, destination: File) {
-        val children = assets.list(assetPath) ?: emptyArray()
-        if (children.isEmpty()) {
-            destination.parentFile?.mkdirs()
-            assets.open(assetPath).use { input ->
-                FileOutputStream(destination).use { output -> input.copyTo(output) }
+    /**
+     * Ekstrak assets/nodejs-project dari APK dalam SATU lintasan sequential
+     * (APK adalah file ZIP). Cara lama memakai AssetManager.list() rekursif
+     * untuk setiap folder — dengan puluhan ribu file di node_modules
+     * (snapshot minecraft-data ~441MB) itu sangat lambat di emulator/device
+     * dan Node tidak kunjung start (smoke test timeout). ZipFile membaca
+     * central directory sekali lalu men-stream tiap entri secara berurutan.
+     */
+    private fun extractNodeProjectAssets(projectDir: File) {
+        val prefix = "assets/nodejs-project/"
+        var fileCount = 0
+        ZipFile(File(applicationInfo.sourceDir)).use { zip ->
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement()
+                if (entry.isDirectory || !entry.name.startsWith(prefix)) continue
+                val relative = entry.name.removePrefix(prefix)
+                if (relative.isEmpty()) continue
+                val dest = File(projectDir, relative)
+                dest.parentFile?.mkdirs()
+                zip.getInputStream(entry).use { input ->
+                    dest.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
+                }
+                fileCount++
+                if (fileCount % 1000 == 0) {
+                    Log.i(TAG, "Ekstraksi runtime: $fileCount file (terakhir: ${entry.name})")
+                }
             }
-            return
         }
-        destination.mkdirs()
-        for (child in children) copyAssetFolder("$assetPath/$child", File(destination, child))
+        Log.i(TAG, "Ekstraksi runtime selesai: $fileCount file")
     }
 
     private fun createNotificationChannel() {
