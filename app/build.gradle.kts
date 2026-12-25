@@ -10,7 +10,7 @@ android {
         applicationId = "site.serbatools.botduta"
         minSdk = 24
         targetSdk = 34
-        versionCode = 25
+        versionCode = 26
         versionName = "0.4.0-full-features"
         // CATATAN: abiFilters SENGAJA tidak dipakai di sini. Mulai split APK
         // per-ABI (blok splits di bawah), abiFilters yang terdeteksi AGP
@@ -74,6 +74,20 @@ android {
             reset()
             include("arm64-v8a", "x86_64")
             isUniversalApk = false
+        }
+    }
+    // Kunci tetap untuk update sideload: semua build debug memakai file yang
+    // sama agar APK baru bisa menimpa aplikasi lama (applicationId dan
+    // versionCode tetap naik tiap rilis). File ini BUKAN kunci rilis Play
+    // Store; rilis Play nanti memakai kunci upload tersendiri di GitHub
+    // Secrets. Mengganti file/password ini berarti aplikasi lama wajib
+    // uninstall satu kali karena tanda tangannya berubah.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../botduta-update.keystore")
+            storePassword = "botduta-update"
+            keyAlias = "botduta"
+            keyPassword = "botduta-update"
         }
     }
     compileOptions {

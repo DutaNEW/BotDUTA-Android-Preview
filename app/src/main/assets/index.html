@@ -34,7 +34,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outli
 .bot-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .bot-name{font-weight:750;font-size:15px}.server{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.45;word-break:break-word}
 .bot-actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
-.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;min-height:42px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;min-height:42px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer}
 .btn.primary{background:var(--blue);border-color:var(--blue);color:#071321}
 .btn.danger{background:#FBE0E6;border-color:#E8A7B5;color:var(--red)}
 .btn.stop{color:var(--red)}.btn:active{filter:brightness(1.25)}
@@ -115,6 +115,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 .cfg-chips a:active{background:var(--blue);color:#0B120C}
 .sticky-save{position:sticky;bottom:82px;z-index:4;box-shadow:0 10px 24px #00000066}
 .config-card[id]{scroll-margin-top:12px}
+#bots .btn[data-add-bot]{position:relative;z-index:2}
 </style>
 </head>
 <body>
@@ -151,28 +152,28 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 <!-- ============ BOTS ============ -->
 <section id="bots" class="page">
   <div class="eyebrow">Daftar bot</div><div class="heading">Bot</div>
-  <div class="sub">Tambah dan atur bot di sini. Kata sandi dan pengaturan hanya disimpan di HP ini.</div>
+  <div class="sub">Tambah dan atur bot di sini.</div>
   <div id="botList" style="margin-top:18px"></div>
-  <button class="btn primary" style="width:100%;padding:14px;font-size:13px" onclick="openBotEditor()">Tambah Bot</button>
-  <div class="notice">Nama bot harus sama dengan nama akun di server. Untuk server resmi, pilih jenis login Microsoft. Jangan bagikan aplikasi ini setelah bot tersimpan.</div>
+  <button type="button" class="btn primary" data-add-bot style="width:100%;padding:14px;font-size:13px" onclick="openBotEditor()">Tambah Bot</button>
+  <div class="notice">Nama bot harus sama dengan nama di server. Jangan bagikan aplikasi ini setelah bot tersimpan.</div>
 </section>
 
 <!-- ============ BOT EDITOR ============ -->
 <section id="bot-editor" class="page">
   <div class="eyebrow">Pengaturan Bot</div><div class="heading" id="editorTitle">Tambah Bot</div>
-  <div class="sub">Atur server, cara masuk, dan versi untuk satu bot.</div>
+  <div class="sub">Server, masuk, dan versi satu bot.</div>
   <input type="hidden" id="botId">
   <div class="config-card" style="margin-top:18px">
     <div class="editor-group">Koneksi &amp; Versi</div>
     <div class="field"><label for="botUsername">Nama bot</label><input id="botUsername" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contoh: DutaNEKO" class="ctl"></div>
     <div class="field"><label for="botHost">Alamat server</label><input id="botHost" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="play.example.net" class="ctl"></div>
     <div class="row">
-      <div class="field"><label for="botPort">Port server</label><input id="botPort" type="number" inputmode="numeric" value="25565" class="ctl"><div class="hint">Dipakai kalau pencarian server otomatis gagal.</div></div>
-      <div class="field"><label for="botTarget">Pindah server</label><input id="botTarget" type="text" autocomplete="off" autocapitalize="off" placeholder="/server survival" class="ctl"><div class="hint">Boleh kosong. Contoh: survival. Terkirim setelah bot masuk otomatis.</div></div>
+      <div class="field"><label for="botPort">Port server</label><input id="botPort" type="number" inputmode="numeric" value="25565" class="ctl"><div class="hint">Kalau pencarian otomatis gagal.</div></div>
+      <div class="field"><label for="botTarget">Pindah server</label><input id="botTarget" type="text" autocomplete="off" autocapitalize="off" placeholder="/server survival" class="ctl"><div class="hint">Boleh kosong. Contoh: survival.</div></div>
     </div>
-    <label class="checkrow" for="botAutoSrv">Cari server otomatis dari nama domain</label>
+    <label class="checkrow" for="botAutoSrv">Cari server otomatis</label>
     <div class="row">
-      <div class="field"><label for="botAuth">Jenis login akun</label>
+      <div class="field"><label for="botAuth">Jenis login</label>
         <select id="botAuth" class="ctl">
           <option value="offline">Biasa — untuk server offline</option>
           <option value="microsoft">Microsoft — untuk server resmi</option>
@@ -189,14 +190,14 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
         </select>
       </div>
     </div>
-    <div class="field" id="botVersionCustomWrap" style="display:none"><label for="botVersionCustom">Versi sendiri</label><input id="botVersionCustom" type="text" autocomplete="off" autocapitalize="off" placeholder="Contoh: 1.21.3 atau 26.3" class="ctl"></div>
+    <div class="field" id="botVersionCustomWrap" style="display:none"><label for="botVersionCustom">Versi sendiri</label><input id="botVersionCustom" type="text" autocomplete="off" autocapitalize="off" placeholder="Contoh: 1.21.3" class="ctl"></div>
     <div class="editor-group">Kata sandi &amp; masuk otomatis</div>
-    <div class="field"><label for="botPassword">Kata sandi server</label><input id="botPassword" type="password" autocomplete="new-password" placeholder="Tulis kata sandi bot" class="ctl">
-      <div class="hint" id="botPasswordHint">Dipakai untuk masuk dan daftar. Saat mengubah bot, kosongkan agar kata sandi lama tetap dipakai.</div></div>
-    <div class="field"><label for="botRegisterPassword">Kata sandi daftar khusus</label><input id="botRegisterPassword" type="password" autocomplete="new-password" placeholder="Boleh kosong, sama dengan kata sandi masuk" class="ctl"></div>
-    <label class="checkrow" for="botShowPw">Lihat kata sandi</label>
+    <div class="field"><label for="botPassword">Kata sandi</label><input id="botPassword" type="password" autocomplete="new-password" placeholder="Kata sandi" class="ctl">
+      <div class="hint" id="botPasswordHint">Kosongkan saat edit agar sandi lama tetap dipakai.</div></div>
+    <div class="field"><label for="botRegisterPassword">Sandi daftar khusus</label><input id="botRegisterPassword" type="password" autocomplete="new-password" placeholder="Boleh kosong" class="ctl"></div>
+    <label class="checkrow" for="botShowPw">Lihat sandi</label>
     <div class="row">
-      <div class="field"><label for="botRegisterCommand">Perintah daftar</label><input id="botRegisterCommand" type="text" autocomplete="off" autocapitalize="off" placeholder="/register {password}" class="ctl"><div class="hint">Boleh kosong. Tulis {password} untuk sandi dan {username} untuk nama bot.</div></div>
+      <div class="field"><label for="botRegisterCommand">Perintah daftar</label><input id="botRegisterCommand" type="text" autocomplete="off" autocapitalize="off" placeholder="/register {password}" class="ctl"><div class="hint">Boleh kosong. Pakai {password} dan {username}.</div></div>
       <div class="field"><label for="botLoginCommand">Perintah masuk</label><input id="botLoginCommand" type="text" autocomplete="off" autocapitalize="off" placeholder="/login {password}" class="ctl"></div>
     </div>
     <div class="row" style="margin-top:6px">
@@ -206,7 +207,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
   </div>
   <div class="config-card">
     <h3>Diagnostik Jaringan</h3>
-    <p>Periksa sambungan ke server dari HP ini: alamat server, internet, dan versi Minecraft.</p>
+    <p>Tes sambungan ke server dari HP ini.</p>
     <div class="bot-actions">
       <button class="btn" onclick="testInternet()">Tes internet</button>
       <button class="btn" onclick="testMinecraft()">Tes sambungan server</button>
@@ -219,25 +220,25 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 <!-- ============ FITUR ============ -->
 <section id="features" class="page">
   <div class="eyebrow">Alat bantu bot</div><div class="heading">Fitur</div>
-  <div class="sub">Sakelar langsung menyalakan fitur saat bot sudah jalan. Kalau bot belum jalan, pilihan disimpan dan dipakai lagi setelah bot masuk.</div>
+  <div class="sub">Sakelar langsung jalan saat bot jalan. Kalau belum jalan, pilihan disimpan untuk nanti.</div>
   <div class="config-card" style="margin-top:16px">
     <div class="hero-row"><h3 style="margin:0">Simpan otomatis</h3><span class="tag">BERSAMA BELI OTOMATIS</span></div>
-    <p style="margin-top:8px">Menyimpan kelebihan spawner setelah bot membeli. Aturan lengkapnya ada di Pengaturan.</p>
+    <p style="margin-top:8px">Menyimpan kelebihan spawner sesudah beli.</p>
     <div class="switchrow"><div class="lab"><b>Simpan otomatis</b><small>Setelah membeli, kelebihan spawner disimpan ke peti terdekat.</small></div><input class="switch" type="checkbox" id="storageToggle" onchange="toggleStorage(this)"></div>
   </div>
   <div id="featureCards" style="margin-top:4px"></div>
-  <div class="notice">Simpan otomatis selalu jalan bersama beli otomatis. Sakelar untuk semua bot ada di halaman Pengaturan.</div>
+  <div class="notice">Simpan otomatis jalan bersama beli otomatis.</div>
 </section>
 
 <!-- ============ CONSOLE ============ -->
 <section id="console" class="page">
   <div class="eyebrow">Catatan bot</div><div class="heading">Log</div>
-  <div class="sub">Lihat catatan bot langsung dari HP. Perintah di bawah sama seperti di komputer.</div>
+  <div class="sub">Catatan bot dari HP.</div>
   <div class="toolbar">
     <select id="consoleBotFilter" class="ctl" onchange="applyLogFilter()" aria-label="Filter bot console">
       <option value="">Semua bot</option>
     </select>
-    <label class="checkrow" for="chkAutoscroll">Ikuti log terbaru</label>
+    <label class="checkrow" for="chkAutoscroll">Ikuti log</label>
     <button class="btn" onclick="clearLogView()">Hapus tampilan</button>
     <button class="btn" onclick="copyLogs()">Salin catatan</button>
   </div>
@@ -265,7 +266,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 
   <div class="config-card" style="margin-top:16px">
     <h3>Chat cepat ke bot</h3>
-    <p>Kirim pesan langsung ke server tanpa perintah log.</p>
+    <p>Kirim pesan ke server.</p>
     <div class="chatrow">
       <select id="chatBotSelect" class="ctl" aria-label="Pilih bot untuk chat"></select>
       <input id="chatInput" class="ctl" aria-label="Pesan atau perintah chat" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tulis pesan…" onkeydown="if(event.key==='Enter'){sendQuickChat()}">
@@ -296,7 +297,7 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
 <!-- ============ CONFIG ============ -->
 <section id="config" class="page">
   <div class="eyebrow">Semua pengaturan</div><div class="heading">Pengaturan</div>
-  <div class="sub">Semua pengaturan tersimpan di HP dan langsung dipakai bot.</div>
+  <div class="sub">Tersimpan di HP dan dipakai bot.</div>
   <div class="config-actions">
     <button class="btn" onclick="loadSettingsForm(true)">Muat Ulang</button>
     <button class="btn danger" onclick="resetGlobalSettings()">Reset Default</button>
@@ -310,23 +311,23 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
       <div class="hero-row"><h3 style="margin:0">Umum &amp; sambungan</h3><span class="tag">APLIKASI</span></div>
       <div class="field"><label for="set_app_minecraftVersion">Versi Minecraft</label>
         <input data-setting="app.minecraftVersion" data-type="mcversion" type="text" autocomplete="off" autocapitalize="off" placeholder="auto" id="set_app_minecraftVersion" class="ctl">
-        <div class="hint">Tulis auto agar dicari dari server. Versi di profil bot lebih didahulukan.</div></div>
-      <div class="field"><label for="set_app_auth">Jenis login untuk bot baru</label>
+        <div class="hint">auto berarti cari dari server.</div></div>
+      <div class="field"><label for="set_app_auth">Login bot baru</label>
         <select data-setting="app.auth" data-type="text" id="set_app_auth" class="ctl">
           <option value="offline">Biasa — untuk server offline</option>
           <option value="microsoft">Microsoft — untuk server resmi</option>
         </select></div>
       <div class="field"><label for="set_app_webhookUrl">Alamat Discord</label>
         <input data-setting="app.webhookUrl" data-type="text" type="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" id="set_app_webhookUrl" class="ctl">
-        <div class="hint">Boleh kosong. Alamat hanya tersimpan di HP ini.</div></div>
-      <div class="field"><label for="set_app_importantChatKeywords">Kata penting di chat</label>
+        <div class="hint">Boleh kosong.</div></div>
+      <div class="field"><label for="set_app_importantChatKeywords">Kata penting</label>
         <input data-setting="app.importantChatKeywords" data-type="csv" type="text" autocomplete="off" autocapitalize="off" id="set_app_importantChatKeywords" class="ctl">
-        <div class="hint">Kalau chat berisi kata ini, kirim ke Discord. Pisahkan kata dengan koma.</div></div>
+        <div class="hint">Pisahkan dengan koma.</div></div>
     </div>
 
     <div class="config-card" id="cfg-global">
       <div class="hero-row"><h3 style="margin:0">Sakelar untuk semua bot</h3><span class="tag">SEMUA BOT</span></div>
-      <p style="margin-top:8px">Kalau dimatikan di sini, fitur mati untuk semua bot.</p>
+      <p style="margin-top:8px">Kalau dimatikan, fitur mati untuk semua bot.</p>
       <div class="switchrow"><div class="lab"><b>Sambung ulang</b><small>Sambung ulang otomatis saat terputus.</small></div><input class="switch" type="checkbox" data-setting="features.autoReconnect" data-type="bool"></div>
       <div class="switchrow"><div class="lab"><b>Masuk otomatis</b><small>Masuk dan daftar otomatis saat server meminta.</small></div><input class="switch" type="checkbox" data-setting="features.autoLogin" data-type="bool"></div>
       <div class="switchrow"><div class="lab"><b>Chat penting</b><small>Kirim chat penting ke Discord.</small></div><input class="switch" type="checkbox" data-setting="features.importantChat" data-type="bool"></div>
@@ -339,135 +340,135 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
 
     <div class="config-card" id="cfg-attack">
       <div class="hero-row"><h3 style="margin:0">Serangan otomatis</h3><input class="switch" type="checkbox" data-setting="attack.enabled" data-type="bool"></div>
-      <p>Catatan: 1000 ms sama dengan 1 detik.</p>
+      <p>1000 ms = 1 detik.</p>
       <div class="row">
-        <div class="field"><label for="set_attack_range">Jarak serang, dalam blok</label><input data-setting="attack.range" data-type="number" type="number" step="0.1" inputmode="decimal" id="set_attack_range" class="ctl"></div>
-        <div class="field"><label for="set_attack_attackCooldown">Berapa ms jeda antar serangan</label><input data-setting="attack.attackCooldown" data-type="number" type="number" inputmode="numeric" id="set_attack_attackCooldown" class="ctl"></div>
+        <div class="field"><label for="set_attack_range">Jarak serang, blok</label><input data-setting="attack.range" data-type="number" type="number" step="0.1" inputmode="decimal" id="set_attack_range" class="ctl"></div>
+        <div class="field"><label for="set_attack_attackCooldown">Jeda serang, ms</label><input data-setting="attack.attackCooldown" data-type="number" type="number" inputmode="numeric" id="set_attack_attackCooldown" class="ctl"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="set_attack_scanInterval">Berapa ms jeda antar pemeriksaan</label><input data-setting="attack.scanInterval" data-type="number" type="number" inputmode="numeric" id="set_attack_scanInterval" class="ctl"></div>
-        <div class="field"><label for="set_attack_lookAtTarget">Hadap ke sasaran</label><select data-setting="attack.lookAtTarget" data-type="bool01" id="set_attack_lookAtTarget" class="ctl"><option value="1">Ya</option><option value="0">Tidak</option></select></div>
+        <div class="field"><label for="set_attack_scanInterval">Jeda periksa, ms</label><input data-setting="attack.scanInterval" data-type="number" type="number" inputmode="numeric" id="set_attack_scanInterval" class="ctl"></div>
+        <div class="field"><label for="set_attack_lookAtTarget">Hadap sasaran</label><select data-setting="attack.lookAtTarget" data-type="bool01" id="set_attack_lookAtTarget" class="ctl"><option value="1">Ya</option><option value="0">Tidak</option></select></div>
       </div>
       <details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;font-weight:700">Daftar senjata dan monster</summary>
-        <div class="field"><label for="set_attack_weaponPriority">Urutan senjata</label><textarea data-setting="attack.weaponPriority" data-type="lines" rows="6" id="set_attack_weaponPriority" class="ctl"></textarea><div class="hint">Tulis satu senjata tiap baris. Yang paling atas dipakai dulu.</div></div>
-        <div class="field"><label for="set_attack_hostileMobs">Monster yang boleh diserang</label><textarea data-setting="attack.hostileMobs" data-type="lines" rows="8" id="set_attack_hostileMobs" class="ctl"></textarea><div class="hint">Tulis satu monster tiap baris.</div></div>
+        <div class="field"><label for="set_attack_weaponPriority">Urutan senjata</label><textarea data-setting="attack.weaponPriority" data-type="lines" rows="6" id="set_attack_weaponPriority" class="ctl"></textarea><div class="hint">Satu senjata tiap baris.</div></div>
+        <div class="field"><label for="set_attack_hostileMobs">Monster sasaran</label><textarea data-setting="attack.hostileMobs" data-type="lines" rows="8" id="set_attack_hostileMobs" class="ctl"></textarea><div class="hint">Satu monster tiap baris.</div></div>
       </details>
     </div>
 
     <div class="config-card" id="cfg-autobuy">
       <div class="hero-row"><h3 style="margin:0">Beli otomatis</h3><input class="switch" type="checkbox" data-setting="autobuy.enabled" data-type="bool"></div>
-      <p>Catatan: 1000 ms sama dengan 1 detik.</p>
+      <p>1000 ms = 1 detik.</p>
       <div class="row">
-        <div class="field"><label for="set_autobuy_shardCommand">Perintah cek saldo</label><input data-setting="autobuy.shardCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autobuy_shardCommand" class="ctl"></div>
-        <div class="field"><label for="set_autobuy_shopCommand">Perintah buka toko</label><input data-setting="autobuy.shopCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autobuy_shopCommand" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_shardCommand">Cek saldo</label><input data-setting="autobuy.shardCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autobuy_shardCommand" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_shopCommand">Buka toko</label><input data-setting="autobuy.shopCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autobuy_shopCommand" class="ctl"></div>
       </div>
       <div class="row3">
-        <div class="field"><label for="set_autobuy_itemSlot">Posisi item di toko</label><input data-setting="autobuy.itemSlot" data-type="number" type="number" inputmode="numeric" id="set_autobuy_itemSlot" class="ctl"></div>
-        <div class="field"><label for="set_autobuy_minimumShard">Saldo paling kecil, dalam Shard</label><input data-setting="autobuy.minimumShard" data-type="number" type="number" inputmode="numeric" id="set_autobuy_minimumShard" class="ctl"></div>
-        <div class="field"><label for="set_autobuy_interval">Cek saldo tiap berapa menit</label><input data-setting="autobuy.interval" data-type="minutes" type="number" inputmode="numeric" id="set_autobuy_interval" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_itemSlot">Posisi item</label><input data-setting="autobuy.itemSlot" data-type="number" type="number" inputmode="numeric" id="set_autobuy_itemSlot" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_minimumShard">Saldo minimum, Shard</label><input data-setting="autobuy.minimumShard" data-type="number" type="number" inputmode="numeric" id="set_autobuy_minimumShard" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_interval">Jeda cek, menit</label><input data-setting="autobuy.interval" data-type="minutes" type="number" inputmode="numeric" id="set_autobuy_interval" class="ctl"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="set_autobuy_maxPurchasesPerCycle">Batas beli tiap putaran</label><input data-setting="autobuy.maxPurchasesPerCycle" data-type="number" type="number" inputmode="numeric" id="set_autobuy_maxPurchasesPerCycle" class="ctl"></div>
-        <div class="field"><label for="set_autobuy_responseTimeout">Berapa detik menunggu balasan saldo</label><input data-setting="autobuy.responseTimeout" data-type="seconds" type="number" inputmode="numeric" id="set_autobuy_responseTimeout" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_maxPurchasesPerCycle">Batas beli</label><input data-setting="autobuy.maxPurchasesPerCycle" data-type="number" type="number" inputmode="numeric" id="set_autobuy_maxPurchasesPerCycle" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_responseTimeout">Tunggu balasan, detik</label><input data-setting="autobuy.responseTimeout" data-type="seconds" type="number" inputmode="numeric" id="set_autobuy_responseTimeout" class="ctl"></div>
       </div>
       <div class="row3">
-        <div class="field"><label for="set_autobuy_windowTimeout">Berapa detik menunggu toko terbuka</label><input data-setting="autobuy.windowTimeout" data-type="seconds" type="number" inputmode="numeric" id="set_autobuy_windowTimeout" class="ctl"></div>
-        <div class="field"><label for="set_autobuy_afterPurchaseDelay">Berapa ms jeda setelah beli</label><input data-setting="autobuy.afterPurchaseDelay" data-type="number" type="number" inputmode="numeric" id="set_autobuy_afterPurchaseDelay" class="ctl"></div>
-        <div class="field"><label for="set_autobuy_verificationDelay">Berapa ms jeda memeriksa hasil</label><input data-setting="autobuy.verificationDelay" data-type="number" type="number" inputmode="numeric" id="set_autobuy_verificationDelay" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_windowTimeout">Tunggu toko, detik</label><input data-setting="autobuy.windowTimeout" data-type="seconds" type="number" inputmode="numeric" id="set_autobuy_windowTimeout" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_afterPurchaseDelay">Jeda sesudah beli</label><input data-setting="autobuy.afterPurchaseDelay" data-type="number" type="number" inputmode="numeric" id="set_autobuy_afterPurchaseDelay" class="ctl"></div>
+        <div class="field"><label for="set_autobuy_verificationDelay">Jeda periksa hasil</label><input data-setting="autobuy.verificationDelay" data-type="number" type="number" inputmode="numeric" id="set_autobuy_verificationDelay" class="ctl"></div>
       </div>
     </div>
 
     <div class="config-card" id="cfg-storage">
       <div class="hero-row"><h3 style="margin:0">Simpan otomatis</h3><input class="switch" type="checkbox" data-setting="storage.enabled" data-type="bool"></div>
-      <p style="margin-top:8px">Berjalan sendiri setelah bot membeli. Peti yang bisa dipakai: Chest, Trapped Chest, Barrel, dan Shulker Box.</p>
+      <p style="margin-top:8px">Jalan sesudah beli, ke peti terdekat.</p>
       <div class="row">
-        <div class="field"><label for="set_storage_itemName">Nama item yang disimpan</label><input data-setting="storage.itemName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_storage_itemName" class="ctl"><div class="hint">Contoh: spawner</div></div>
-        <div class="field"><label for="set_storage_keepItemCount">Item yang tetap dibawa</label><input data-setting="storage.keepItemCount" data-type="number" type="number" inputmode="numeric" id="set_storage_keepItemCount" class="ctl"><div class="hint">Jumlah paling sedikit yang tetap dibawa bot.</div></div>
+        <div class="field"><label for="set_storage_itemName">Nama item</label><input data-setting="storage.itemName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_storage_itemName" class="ctl"><div class="hint">Contoh: spawner</div></div>
+        <div class="field"><label for="set_storage_keepItemCount">Item tetap dibawa</label><input data-setting="storage.keepItemCount" data-type="number" type="number" inputmode="numeric" id="set_storage_keepItemCount" class="ctl"><div class="hint">Yang tetap dibawa bot.</div></div>
       </div>
       <div class="row">
-        <div class="field"><label for="set_storage_searchRadius">Jarak cari peti, dalam blok</label><input data-setting="storage.searchRadius" data-type="number" type="number" inputmode="numeric" id="set_storage_searchRadius" class="ctl"></div>
-        <div class="field"><label for="set_storage_maxContainersToCheck">Paling banyak peti yang diperiksa</label><input data-setting="storage.maxContainersToCheck" data-type="number" type="number" inputmode="numeric" id="set_storage_maxContainersToCheck" class="ctl"></div>
+        <div class="field"><label for="set_storage_searchRadius">Jarak cari peti</label><input data-setting="storage.searchRadius" data-type="number" type="number" inputmode="numeric" id="set_storage_searchRadius" class="ctl"></div>
+        <div class="field"><label for="set_storage_maxContainersToCheck">Maks peti</label><input data-setting="storage.maxContainersToCheck" data-type="number" type="number" inputmode="numeric" id="set_storage_maxContainersToCheck" class="ctl"></div>
       </div>
     </div>
 
     <div class="config-card" id="cfg-fishing">
       <div class="hero-row"><h3 style="margin:0">Pancing otomatis</h3><input class="switch" type="checkbox" data-setting="fishing.enabled" data-type="bool"></div>
       <div class="row">
-        <div class="field"><label for="set_fishing_rodName">Nama joran pancing</label><input data-setting="fishing.rodName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_fishing_rodName" class="ctl"></div>
+        <div class="field"><label for="set_fishing_rodName">Nama joran</label><input data-setting="fishing.rodName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_fishing_rodName" class="ctl"></div>
         <div class="field"><label for="set_fishing_baitName">Nama umpan</label><input data-setting="fishing.baitName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_fishing_baitName" class="ctl"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="set_fishing_baitDisplayName">Nama umpan yang terlihat</label><input data-setting="fishing.baitDisplayName" data-type="text" type="text" id="set_fishing_baitDisplayName" class="ctl"></div>
-        <div class="field"><label for="set_fishing_attachBait">Pasang umpan otomatis</label><select data-setting="fishing.attachBait" data-type="bool01" id="set_fishing_attachBait" class="ctl"><option value="1">Ya</option><option value="0">Tidak</option></select></div>
+        <div class="field"><label for="set_fishing_baitDisplayName">Nama di layar</label><input data-setting="fishing.baitDisplayName" data-type="text" type="text" id="set_fishing_baitDisplayName" class="ctl"></div>
+        <div class="field"><label for="set_fishing_attachBait">Pasang umpan</label><select data-setting="fishing.attachBait" data-type="bool01" id="set_fishing_attachBait" class="ctl"><option value="1">Ya</option><option value="0">Tidak</option></select></div>
       </div>
       <div class="row3">
-        <div class="field"><label for="set_fishing_retryDelay">Berapa detik menunggu sebelum mencoba lagi</label><input data-setting="fishing.retryDelay" data-type="seconds" type="number" inputmode="numeric" id="set_fishing_retryDelay" class="ctl"></div>
-        <div class="field"><label for="set_fishing_durabilityWarningAt">Beri tahu saat joran hampir rusak</label><input data-setting="fishing.durabilityWarningAt" data-type="number" type="number" inputmode="numeric" id="set_fishing_durabilityWarningAt" class="ctl"><div class="hint">Isi angka daya tahan joran. Kalau sampai angka ini, bot memberi tahu.</div></div>
-        <div class="field"><label for="set_fishing_durabilityStopAt">Berhenti saat joran hampir rusak</label><input data-setting="fishing.durabilityStopAt" data-type="number" type="number" inputmode="numeric" id="set_fishing_durabilityStopAt" class="ctl"><div class="hint">Isi angka daya tahan joran. Kalau sampai angka ini, bot berhenti memancing.</div></div>
+        <div class="field"><label for="set_fishing_retryDelay">Jeda coba, detik</label><input data-setting="fishing.retryDelay" data-type="seconds" type="number" inputmode="numeric" id="set_fishing_retryDelay" class="ctl"></div>
+        <div class="field"><label for="set_fishing_durabilityWarningAt">Tanda joran rusak</label><input data-setting="fishing.durabilityWarningAt" data-type="number" type="number" inputmode="numeric" id="set_fishing_durabilityWarningAt" class="ctl"><div class="hint">Angka daya tahan joran.</div></div>
+        <div class="field"><label for="set_fishing_durabilityStopAt">Batas joran rusak</label><input data-setting="fishing.durabilityStopAt" data-type="number" type="number" inputmode="numeric" id="set_fishing_durabilityStopAt" class="ctl"><div class="hint">Angka daya tahan joran.</div></div>
       </div>
     </div>
 
     <div class="config-card" id="cfg-macro">
       <div class="hero-row"><h3 style="margin:0">Jual cepat Quantum Storage</h3><input class="switch" type="checkbox" data-setting="macro.enabled" data-type="bool"></div>
-      <p>Catatan: 1000 ms sama dengan 1 detik.</p>
+      <p>1000 ms = 1 detik.</p>
       <div class="row">
-        <div class="field"><label for="set_macro_storageBlock">Nama blok simpan</label><input data-setting="macro.storageBlock" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_macro_storageBlock" class="ctl"></div>
-        <div class="field"><label for="set_macro_command">Perintah setelah memilih kotak</label><input data-setting="macro.command" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_macro_command" class="ctl"></div>
+        <div class="field"><label for="set_macro_storageBlock">Blok simpan</label><input data-setting="macro.storageBlock" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_macro_storageBlock" class="ctl"></div>
+        <div class="field"><label for="set_macro_command">Perintah sesudah pilih</label><input data-setting="macro.command" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_macro_command" class="ctl"></div>
       </div>
       <div class="row3">
-        <div class="field"><label for="set_macro_clickSlot">Nomor kotak yang dipilih</label><input data-setting="macro.clickSlot" data-type="number" type="number" inputmode="numeric" id="set_macro_clickSlot" class="ctl"></div>
-        <div class="field"><label for="set_macro_cursorDistance">Jarak pencarian, dalam blok</label><input data-setting="macro.cursorDistance" data-type="number" type="number" inputmode="numeric" id="set_macro_cursorDistance" class="ctl"></div>
-        <div class="field"><label for="set_macro_delayOpen">Berapa ms jeda membuka tempat simpan</label><input data-setting="macro.delayOpen" data-type="number" type="number" inputmode="numeric" id="set_macro_delayOpen" class="ctl"></div>
+        <div class="field"><label for="set_macro_clickSlot">Nomor kotak</label><input data-setting="macro.clickSlot" data-type="number" type="number" inputmode="numeric" id="set_macro_clickSlot" class="ctl"></div>
+        <div class="field"><label for="set_macro_cursorDistance">Jarak cari</label><input data-setting="macro.cursorDistance" data-type="number" type="number" inputmode="numeric" id="set_macro_cursorDistance" class="ctl"></div>
+        <div class="field"><label for="set_macro_delayOpen">Jeda buka</label><input data-setting="macro.delayOpen" data-type="number" type="number" inputmode="numeric" id="set_macro_delayOpen" class="ctl"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="set_macro_delayAction">Berapa ms jeda beraksi</label><input data-setting="macro.delayAction" data-type="number" type="number" inputmode="numeric" id="set_macro_delayAction" class="ctl"></div>
-        <div class="field"><label for="set_macro_delayRetry">Berapa ms jeda saat gagal</label><input data-setting="macro.delayRetry" data-type="number" type="number" inputmode="numeric" id="set_macro_delayRetry" class="ctl"></div>
+        <div class="field"><label for="set_macro_delayAction">Jeda aksi</label><input data-setting="macro.delayAction" data-type="number" type="number" inputmode="numeric" id="set_macro_delayAction" class="ctl"></div>
+        <div class="field"><label for="set_macro_delayRetry">Jeda gagal</label><input data-setting="macro.delayRetry" data-type="number" type="number" inputmode="numeric" id="set_macro_delayRetry" class="ctl"></div>
       </div>
     </div>
 
     <div class="config-card" id="cfg-reconnect">
       <div class="hero-row"><h3 style="margin:0">Sambung ulang otomatis</h3><span class="tag">OTOMATIS</span></div>
       <div class="row">
-        <div class="field"><label for="set_reconnect_initialDelay">Berapa detik menunggu pertama</label><input data-setting="reconnect.initialDelay" data-type="seconds" type="number" inputmode="numeric" id="set_reconnect_initialDelay" class="ctl"></div>
-        <div class="field"><label for="set_reconnect_maxDelay">Berapa detik menunggu paling lama</label><input data-setting="reconnect.maxDelay" data-type="seconds" type="number" inputmode="numeric" id="set_reconnect_maxDelay" class="ctl"></div>
+        <div class="field"><label for="set_reconnect_initialDelay">Jeda pertama, detik</label><input data-setting="reconnect.initialDelay" data-type="seconds" type="number" inputmode="numeric" id="set_reconnect_initialDelay" class="ctl"></div>
+        <div class="field"><label for="set_reconnect_maxDelay">Jeda terlama, detik</label><input data-setting="reconnect.maxDelay" data-type="seconds" type="number" inputmode="numeric" id="set_reconnect_maxDelay" class="ctl"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="set_reconnect_multiplier">Pengganda jeda</label><input data-setting="reconnect.multiplier" data-type="number" type="number" step="0.5" inputmode="decimal" id="set_reconnect_multiplier" class="ctl"><div class="hint">Contoh: isi 2 agar jeda menjadi dua kali lipat.</div></div>
-        <div class="field"><label for="set_reconnect_stableConnectionMs">Berapa detik sampai dianggap stabil</label><input data-setting="reconnect.stableConnectionMs" data-type="seconds" type="number" inputmode="numeric" id="set_reconnect_stableConnectionMs" class="ctl"></div>
+        <div class="field"><label for="set_reconnect_multiplier">Pengganda jeda</label><input data-setting="reconnect.multiplier" data-type="number" type="number" step="0.5" inputmode="decimal" id="set_reconnect_multiplier" class="ctl"><div class="hint">2 berarti dua kali lipat.</div></div>
+        <div class="field"><label for="set_reconnect_stableConnectionMs">Dianggap stabil, detik</label><input data-setting="reconnect.stableConnectionMs" data-type="seconds" type="number" inputmode="numeric" id="set_reconnect_stableConnectionMs" class="ctl"></div>
       </div>
-      <div class="notice" style="margin-top:4px">Urutan jeda: 5, 10, 20, 40, lalu paling lama 60 detik. Hitungan mulai lagi setelah sambungan stabil selama waktu yang ditentukan.</div>
+      <div class="notice" style="margin-top:4px">Jeda: 5, 10, 20, 40, lalu 60 detik. Ulang dari awal bila stabil.</div>
     </div>
 
     <div class="config-card" id="cfg-autologin">
       <h3>Masuk dan daftar otomatis</h3>
       <div class="row">
-        <div class="field"><label for="set_autologin_registerCommand">Perintah daftar</label><input data-setting="autologin.registerCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autologin_registerCommand" class="ctl"><div class="hint">Boleh memakai {password} dan {username}. Jumlah sandi akan disesuaikan dengan balasan server.</div></div>
+        <div class="field"><label for="set_autologin_registerCommand">Perintah daftar</label><input data-setting="autologin.registerCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autologin_registerCommand" class="ctl"><div class="hint">Pakai {password} dan {username}.</div></div>
         <div class="field"><label for="set_autologin_loginCommand">Perintah masuk</label><input data-setting="autologin.loginCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autologin_loginCommand" class="ctl"></div>
       </div>
       <div class="row3">
-        <div class="field"><label for="set_autologin_promptDetectionTimeout">Berapa detik menunggu pesan masuk</label><input data-setting="autologin.promptDetectionTimeout" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_promptDetectionTimeout" class="ctl"><div class="hint">Paling kecil 30 detik. Angka lebih kecil diubah menjadi 30.</div></div>
-        <div class="field"><label for="set_autologin_responseTimeout">Berapa detik menunggu jawaban masuk</label><input data-setting="autologin.responseTimeout" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_responseTimeout" class="ctl"><div class="hint">Paling kecil 30 detik. Angka lebih kecil diubah menjadi 30.</div></div>
-        <div class="field"><label for="set_autologin_moveDelay">Berapa detik jeda sebelum pindah server</label><input data-setting="autologin.moveDelay" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_moveDelay" class="ctl"></div>
+        <div class="field"><label for="set_autologin_promptDetectionTimeout">Tunggu pesan, detik</label><input data-setting="autologin.promptDetectionTimeout" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_promptDetectionTimeout" class="ctl"><div class="hint">Paling kecil 30.</div></div>
+        <div class="field"><label for="set_autologin_responseTimeout">Tunggu jawaban, detik</label><input data-setting="autologin.responseTimeout" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_responseTimeout" class="ctl"><div class="hint">Paling kecil 30.</div></div>
+        <div class="field"><label for="set_autologin_moveDelay">Jeda pindah, detik</label><input data-setting="autologin.moveDelay" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_moveDelay" class="ctl"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="set_autologin_loadDelay">Berapa detik jeda setelah pindah server</label><input data-setting="autologin.loadDelay" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_loadDelay" class="ctl"></div>
-        <div class="field"><label for="set_autologin_randomMoveDelay">Berapa detik jeda tambahan sebelum pindah</label><input data-setting="autologin.randomMoveDelay" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_randomMoveDelay" class="ctl"></div>
+        <div class="field"><label for="set_autologin_loadDelay">Jeda tiba, detik</label><input data-setting="autologin.loadDelay" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_loadDelay" class="ctl"></div>
+        <div class="field"><label for="set_autologin_randomMoveDelay">Jeda tambahan, detik</label><input data-setting="autologin.randomMoveDelay" data-type="seconds" type="number" inputmode="numeric" id="set_autologin_randomMoveDelay" class="ctl"></div>
       </div>
       <details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;font-weight:700">Kata untuk pesan masuk dan berhasil</summary>
-        <div class="hint">Hanya ubah kalau paham pola teks. Tulis satu pola tiap baris.</div>
-        <div class="field"><label for="set_autologin_registerPromptPatterns">Kata untuk pesan daftar</label><textarea data-setting="autologin.registerPromptPatterns" data-type="lines" rows="6" spellcheck="false" id="set_autologin_registerPromptPatterns" class="ctl"></textarea></div>
-        <div class="field"><label for="set_autologin_loginPromptPatterns">Kata untuk pesan masuk</label><textarea data-setting="autologin.loginPromptPatterns" data-type="lines" rows="5" spellcheck="false" id="set_autologin_loginPromptPatterns" class="ctl"></textarea></div>
-        <div class="field"><label for="set_autologin_successPatterns">Kata untuk pesan berhasil</label><textarea data-setting="autologin.successPatterns" data-type="lines" rows="8" spellcheck="false" id="set_autologin_successPatterns" class="ctl"></textarea></div>
+        <div class="hint">Satu pola tiap baris.</div>
+        <div class="field"><label for="set_autologin_registerPromptPatterns">Pesan daftar</label><textarea data-setting="autologin.registerPromptPatterns" data-type="lines" rows="6" spellcheck="false" id="set_autologin_registerPromptPatterns" class="ctl"></textarea></div>
+        <div class="field"><label for="set_autologin_loginPromptPatterns">Pesan masuk</label><textarea data-setting="autologin.loginPromptPatterns" data-type="lines" rows="5" spellcheck="false" id="set_autologin_loginPromptPatterns" class="ctl"></textarea></div>
+        <div class="field"><label for="set_autologin_successPatterns">Pesan berhasil</label><textarea data-setting="autologin.successPatterns" data-type="lines" rows="8" spellcheck="false" id="set_autologin_successPatterns" class="ctl"></textarea></div>
       </details>
     </div>
 
     <div class="config-card" id="cfg-webhook">
       <div class="hero-row"><h3 style="margin:0">Kabar ke Discord</h3><input class="switch" type="checkbox" data-setting="webhook.enabled" data-type="bool"></div>
-      <div class="field"><label for="set_webhook_defaultColor">Warna pesan Discord</label><input data-setting="webhook.defaultColor" data-type="number" type="number" inputmode="numeric" id="set_webhook_defaultColor" class="ctl"><div class="hint">Isi angka saja. 3447003 berarti hijau. Alamat Discord ada di bagian Umum.</div></div>
+      <div class="field"><label for="set_webhook_defaultColor">Warna Discord</label><input data-setting="webhook.defaultColor" data-type="number" type="number" inputmode="numeric" id="set_webhook_defaultColor" class="ctl"><div class="hint">3447003 berarti hijau.</div></div>
     </div>
   </div>
   <button class="btn primary sticky-save" style="width:100%;padding:14px;font-size:13px" onclick="saveGlobalSettings()">Simpan semua pengaturan</button>
-  <div class="notice">Sakelar untuk semua bot langsung berlaku. Pengaturan lain dipakai saat fitur atau sambungan berikutnya. Jalankan ulang bot untuk mengubah sesi yang sedang jalan.</div>
+  <div class="notice">Sakelar semua bot langsung berlaku. Sisanya dipakai saat bot dijalankan ulang.</div>
 </section>
 </main>
 
@@ -557,7 +558,7 @@ async function loadBots(){
       : '<div class="empty">Belum ada bot.<br>Tekan Tambah Bot untuk membuat bot pertama.</div>';
     document.getElementById('dashboardBotList').innerHTML=botsCache.length
       ? botsCache.map(b=>botCard(b,false)).join('')
-      : '<div class="empty">Belum ada bot terdaftar.<br><button class="btn primary" style="margin-top:10px" onclick="openBotEditor()">Tambah Bot</button></div>';
+      : '<div class="empty">Belum ada bot terdaftar.<br><button type="button" class="btn primary" data-add-bot style="margin-top:10px" onclick="openBotEditor()">Tambah Bot</button></div>';
     const online=botsCache.filter(b=>b.online).length;
     const el=document.getElementById('botsOnlineStat'); if(el)el.textContent=online+'/'+botsCache.length;
     // Dropdown console & chat
@@ -620,17 +621,19 @@ function togglePwVisibility(){
   document.getElementById('botRegisterPassword').type=show?'text':'password';
 }
 function openBotEditor(){
-  document.getElementById('editorTitle').textContent='Tambah Bot';
-  document.getElementById('botId').value='';
-  ['botUsername','botHost','botTarget','botPassword','botRegisterPassword','botRegisterCommand','botLoginCommand'].forEach(i=>document.getElementById(i).value='');
-  ['botPassword','botRegisterPassword'].forEach(i=>{const el=document.getElementById(i);delete el.dataset.masked;el.onclick=null;el.oninput=null;el.placeholder='Tulis kata sandi bot';});
-  document.getElementById('botPort').value='25565';
-  document.getElementById('botAutoSrv').checked=true;
-  document.getElementById('botAuth').value=(settingsCache&&settingsCache.app&&settingsCache.app.auth)||'offline';
-  document.getElementById('botPasswordHint').textContent='Dipakai untuk masuk dan daftar. Saat mengubah bot, kosongkan agar kata sandi lama tetap dipakai.';
-  setVersionField('');
   showPage('bot-editor');
-  setTimeout(()=>document.getElementById('botUsername').focus(),350);
+  try{
+    document.getElementById('editorTitle').textContent='Tambah Bot';
+    document.getElementById('botId').value='';
+    ['botUsername','botHost','botTarget','botPassword','botRegisterPassword','botRegisterCommand','botLoginCommand'].forEach(i=>document.getElementById(i).value='');
+    ['botPassword','botRegisterPassword'].forEach(i=>{const el=document.getElementById(i);delete el.dataset.masked;el.onclick=null;el.oninput=null;el.placeholder='Kata sandi';});
+    document.getElementById('botPort').value='25565';
+    document.getElementById('botAutoSrv').checked=true;
+    document.getElementById('botAuth').value=(settingsCache&&settingsCache.app&&settingsCache.app.auth)||'offline';
+    document.getElementById('botPasswordHint').textContent='Kosongkan saat edit agar sandi lama tetap dipakai.';
+    setVersionField('');
+  }catch(e){toast('Form bot gagal dibuka: '+e.message)}
+  setTimeout(()=>{const el=document.getElementById('botUsername'); if(el)el.focus()},350);
 }
 // Password tidak pernah dikirim server ke UI (hanya flag hasPassword).
 // Bila tersimpan, kolom diisi topeng ********** — nilainya TIDAK ikut
@@ -648,7 +651,7 @@ function setPasswordField(id, hasPassword, emptyPlaceholder){
   }else{
     el.value='';
     delete el.dataset.masked;
-    el.placeholder=emptyPlaceholder||'Tulis kata sandi bot';
+    el.placeholder=emptyPlaceholder||'Kata sandi';
     el.onclick=null; el.oninput=null;
   }
 }
@@ -668,11 +671,11 @@ async function editBot(id){
     document.getElementById('botAutoSrv').checked=b.autoSrv!==false;
     document.getElementById('botTarget').value=b.targetServer||'';
     document.getElementById('botAuth').value=b.auth||'offline';
-    setPasswordField('botPassword', Boolean(b.hasPassword), 'Tulis kata sandi bot');
-    setPasswordField('botRegisterPassword', Boolean(b.hasRegisterPassword), 'Boleh kosong, sama dengan kata sandi masuk');
+    setPasswordField('botPassword', Boolean(b.hasPassword), 'Kata sandi');
+    setPasswordField('botRegisterPassword', Boolean(b.hasRegisterPassword), 'Boleh kosong');
     document.getElementById('botRegisterCommand').value=b.registerCommand||'';
     document.getElementById('botLoginCommand').value=b.loginCommand||'';
-    document.getElementById('botPasswordHint').textContent=b.hasPassword?'Kata sandi tersimpan. Ketik untuk mengganti. Biarkan seperti itu untuk tetap memakai yang lama.':'Belum ada kata sandi. Isi untuk masuk dan daftar.';
+    document.getElementById('botPasswordHint').textContent=b.hasPassword?'Tersimpan. Ketik untuk mengganti.':'Isi kata sandi.';
     setVersionField(b.minecraftVersion);
     showPage('bot-editor');
     setTimeout(()=>document.getElementById('botUsername').focus(),350);
@@ -991,6 +994,7 @@ async function checkRuntime(){
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-add-bot]'); if(b){e.preventDefault(); openBotEditor();}});
   checkRuntime();
   loadBots();
   fetchLogs();
