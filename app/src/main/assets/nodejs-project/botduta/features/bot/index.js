@@ -8,7 +8,7 @@ const { resumeFeatures } = require('../../core/resume-manager')
 const { sendWebhook } = require('../webhook')
 const { findImportantChat } = require('../chat')
 const { runJoinSequence } = require('../autologin')
-const { componentToText, packetText } = require('../autologin/engine')
+const { componentToText, packetText, deepPacketText } = require('../autologin/engine')
 const { stopMacro } = require('../macro/engine')
 const { stopFishing } = require('../fishing/engine')
 const { stopAttack } = require('../attack/engine')
@@ -66,6 +66,11 @@ function startBot(options, startOptions = {}) {
         try { bufferEarlyText(packetText(packet), 'title-awal') } catch (_) {}
       })
     }
+    bot._client.on('packet', (data, meta) => {
+      const name = (meta && meta.name) || ''
+      if (!/(title|action_bar|chat|message|boss_bar|scoreboard|team|window|container|book|dialog|payload|slot)/i.test(name)) return
+      try { bufferEarlyText(packetText(data) || deepPacketText(data), 'packet-awal:' + name) } catch (_) {}
+    })
   }
 
   bot.on('connect', () => console.log(`[${bot.username}] Connected to transport.`))

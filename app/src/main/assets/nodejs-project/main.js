@@ -863,10 +863,12 @@ async function runConnection(entry, profile) {
       return earlyComponentToText(value.text != null ? value.text : (value.extra || ''))
     }
     let earlyPacketText = value => (value == null ? '' : String(value))
+    let earlyDeepText = () => ''
     try {
       const autologinEngine = require('./botduta/features/autologin/engine')
       if (typeof autologinEngine.componentToText === 'function') earlyComponentToText = autologinEngine.componentToText
       if (typeof autologinEngine.packetText === 'function') earlyPacketText = autologinEngine.packetText
+      if (typeof autologinEngine.deepPacketText === 'function') earlyDeepText = autologinEngine.deepPacketText
     } catch (_) {}
     const bufferEarlyText = (text, source) => {
       if (bot._botDutaSpawned) return
@@ -885,6 +887,14 @@ async function runConnection(entry, profile) {
           try { bufferEarlyText(earlyPacketText(packet), 'title-awal') } catch (_) {}
         })
       }
+      // Catch-all packet teks pra-spawn (boss_bar/scoreboard/window/dialog/
+      // title bernama baru): apa pun saluran prompt server, tertampung di
+      // sini dan diputar ulang ke detektor saat spawn.
+      bot._client.on('packet', (data, meta) => {
+        const name = (meta && meta.name) || ''
+        if (!/(title|action_bar|chat|message|boss_bar|scoreboard|team|window|container|book|dialog|payload|slot)/i.test(name)) return
+        try { bufferEarlyText(earlyPacketText(data) || earlyDeepText(data), 'packet-awal:' + name) } catch (_) {}
+      })
     }
     entry.chatHistory = entry.chatHistory || []
     console.log(`[BOT] Starting ${profile.username} @ ${options.host}${options.port ? ':' + options.port : ''} auth=${options.auth} version=${options.version === false ? 'auto' : options.version}`)

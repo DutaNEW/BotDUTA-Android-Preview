@@ -53,7 +53,7 @@ const RESPONSE_TIMEOUT = Math.max(Number(config.responseTimeout) > 0 ? Number(co
 const MOVE_DELAY = Number.isFinite(Number(config.moveDelay)) ? Number(config.moveDelay) : 4000
 const LOAD_DELAY = Number.isFinite(Number(config.loadDelay)) ? Number(config.loadDelay) : 10000
 const RANDOM_MOVE_DELAY = Number.isFinite(Number(config.randomMoveDelay)) ? Number(config.randomMoveDelay) : 1500
-const ENGINE_BUILD = 'autologin-r3'
+const ENGINE_BUILD = 'autologin-r4'
 
 function isConnected(bot) {
   return Boolean(bot && bot._client && !bot._client.ended)
@@ -114,6 +114,35 @@ function packetText(packet) {
   return componentToText(packet.text ?? packet.title ?? packet.content ?? packet.message ?? packet)
 }
 
+// Saluran teks yang mungkin dipakai server untuk menampilkan prompt
+// login/register. Di server HAMA, selama jendela deteksi tidak datang
+// satu pun packet chat/title/actionbar — yang aktif adalah boss_bar,
+// scoreboard, dan teams.
+function isInterestingPacket(name) {
+  return /(title|action_bar|chat|message|boss_bar|scoreboard|team|window|container|book|dialog|payload|slot)/i.test(name || '')
+}
+
+function deepPacketText(value, depth = 0) {
+  if (value == null || depth > 6) return ''
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean') return ''
+  if (Array.isArray(value)) return value.map(item => deepPacketText(item, depth + 1)).join(' ')
+  if (typeof value === 'object') {
+    const parts = []
+    if (typeof value.text === 'string') parts.push(value.text)
+    if (typeof value.translate === 'string') parts.push(value.translate)
+    for (const key of ['extra', 'with', 'content', 'title', 'message', 'name', 'displayName', 'entityName', 'prefix', 'suffix', 'pages', 'dialog', 'components', 'entries', 'value']) {
+      if (value[key] !== undefined) parts.push(deepPacketText(value[key], depth + 1))
+    }
+    return parts.join(' ')
+  }
+  return ''
+}
+
+function interestingPacketText(data) {
+  return packetText(data) || deepPacketText(data)
+}
+
 function authenticate(bot, options) {
   return new Promise(resolve => {
     let phase = 'detecting'
@@ -145,7 +174,7 @@ function authenticate(bot, options) {
       else console.warn(`[AUTOLOGIN] ${username}: autentikasi tidak terkonfirmasi. ${reason || ''}`)
       // Ringkasan jenis packet yang benar-benar diterima server selama
       // deteksi: bukti diagnostik saluran mana yang dipakai prompt server.
-      const packetSummary = Object.entries(packetCounts).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, count]) => `${name} x${count}`).join(', ')
+      const packetSummary = Object.entries(packetCounts).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([name, count]) => `${name} x${count}`).join(', ')
       if (packetSummary) console.log(`[AUTOLOGIN] ${username}: paket selama deteksi: ${packetSummary}`)
       resolve({ success, method, reason })
     }
@@ -171,7 +200,7 @@ function authenticate(bot, options) {
       const text = cleanText(String(rawText).replace(/[\x00-\x1F\x7F]+/g, ' ')).toLowerCase().replace(/\s+/g, ' ').trim()
       if (!text) return
       const seenAt = Date.now()
-      if (text === lastSeenText && seenAt - lastSeenAt < 750) return
+      if (text === lastSeenText && seenAt - lastSeenAt < 2500) return
       lastSeenText = text
       lastSeenAt = seenAt
       // Log semua pesan selama fase deteksi agar teks prompt asli server
@@ -232,8 +261,8 @@ function authenticate(bot, options) {
     const onPacket = (data, meta) => {
       const name = (meta && meta.name) || ''
       if (name) packetCounts[name] = (packetCounts[name] || 0) + 1
-      if (!/(title|action_bar|chat|message)/i.test(name)) return
-      try { processText(packetText(data), 'packet:' + name) } catch (_) {}
+      if (!isInterestingPacket(name)) return
+      try { processText(interestingPacketText(data), 'packet:' + name) } catch (_) {}
     }
 
     if (!isConnected(bot)) {
@@ -336,8 +365,8 @@ function installLateAuthWatcher(bot, options) {
   }
   const onPacket = (data, meta) => {
     const name = (meta && meta.name) || ''
-    if (!/(title|action_bar|chat|message)/i.test(name)) return
-    try { handle(packetText(data), 'packet:' + name) } catch (_) {}
+    if (!isInterestingPacket(name)) return
+    try { handle(interestingPacketText(data), 'packet:' + name) } catch (_) {}
   }
 
   if (!isConnected(bot)) return cleanup
@@ -383,4 +412,4 @@ async function runJoinSequence(bot, options) {
   await sendWebhook('🛌 AFK', `Bot: ${options.username}\nServer: ${options.host}`)
 }
 
-module.exports = { runJoinSequence, authenticate, installLateAuthWatcher, componentToText, packetText, ENGINE_BUILD }
+module.exports = { runJoinSequence, authenticate, installLateAuthWatcher, componentToText, packetText, deepPacketText, isInterestingPacket, interestingPacketText, ENGINE_BUILD }
