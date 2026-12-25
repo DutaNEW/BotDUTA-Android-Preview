@@ -166,6 +166,27 @@ jobs:
         run: npm ci --omit=dev --no-audit --no-fund
         working-directory: ${{ env.PROJECT_DIR }}/app/src/main/assets/nodejs-project
 
+      # PERBAIKAN (2026-12-25): prismarine-nbt/sample berisi bigtest.nbt +
+      # bigtest.nbt.gz yang oleh asset merger Android dianggap duplikat
+      # (mergeDebugAssets FAILED "Duplicate resources"). Folder sample
+      # tidak dibutuhkan runtime. Dihapus di CI sebagai pengaman kedua;
+      # pengaman utama ada di app/build.gradle.kts (assets.exclude).
+      - name: Remove duplicate-prone sample assets from dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          SAMPLE_DIR="$PROJECT_DIR/app/src/main/assets/nodejs-project/node_modules/prismarine-nbt/sample"
+          if [ -d "$SAMPLE_DIR" ]; then
+            echo "Removing $SAMPLE_DIR (duplicate bigtest.nbt/bigtest.nbt.gz breaks mergeDebugAssets)"
+            rm -rf "$SAMPLE_DIR"
+          fi
+          # Pengaman generik: hapus file .gz yang pasangannya tanpa .gz ada
+          # di folder yang sama, di seluruh node_modules.
+          find "$PROJECT_DIR/app/src/main/assets/nodejs-project/node_modules" -name '*.gz' -type f | while read -r gz; do
+            base="${gz%.gz}"
+            if [ -f "$base" ]; then echo "Removing duplicate compressed asset: $gz"; rm -f "$gz"; fi
+          done
+
       - name: Stage pinned Minecraft 26.3 data files
         shell: bash
         run: |
