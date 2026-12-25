@@ -21,6 +21,7 @@ add_library(libnode SHARED IMPORTED GLOBAL)
 set_target_properties(libnode PROPERTIES IMPORTED_LOCATION "${NODE_LIBRARY}")
 
 add_library(native-lib SHARED native-lib.cpp)
+target_compile_features(native-lib PRIVATE cxx_std_20)
 target_include_directories(native-lib PRIVATE "${NODE_INCLUDE_DIR}")
 find_library(ANDROID_LOG_LIBRARY log)
 target_link_libraries(native-lib PRIVATE libnode "${ANDROID_LOG_LIBRARY}")
