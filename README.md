@@ -207,8 +207,6 @@ Baris log penting saat troubleshooting di Console:
 - `engine autologin-r6 aktif (... probe maks=...)` — bukti versi engine
   yang benar-benar berjalan (stamp build).
 - `probe status akun ...` dan `probe: ...` — hasil klasifikasi balasan server.
-- `pesan <saluran>: ...` — teks mentah server selama deteksi.
-- `paket selama deteksi: ...` — jenis packet yang diterima dari server.
 
 Uji regresi engine tanpa server Minecraft (bot tiruan):
 
