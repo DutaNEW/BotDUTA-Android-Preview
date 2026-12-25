@@ -3,6 +3,39 @@ const { delay } = require('../../utils/delay')
 const { cleanText } = require('../../utils/cleaner')
 const { sendWebhook } = require('../webhook')
 
+// Fallback bawaan: config AutoLogin ditulis dari settings aplikasi saat
+// boot. Bila file settings lama menyimpan array pola kosong / timeout 0,
+// deteksi login tidak boleh ikut mati — pakai pola & timeout bawaan ini.
+const FALLBACK_REGISTER_PROMPT_PATTERNS = [
+  '\\bnot registered\\b', '\\bunregistered\\b',
+  '\\b(register|registration)\\b.{0,80}\\b(/register|password|account)\\b',
+  '\\b(please|must|need to|you need to)\\b.{0,50}\\b(register|registration)\\b',
+  '\\b/register\\b', '\\bbelum terdaftar\\b'
+]
+const FALLBACK_LOGIN_PROMPT_PATTERNS = [
+  'you need to use\\s*/login',
+  '\\b(login|log in|sign in)\\b.{0,80}\\b(/login|password|account)\\b',
+  '\\b(please|must|need to|you need to)\\b.{0,50}\\b(login|log in|sign in)\\b',
+  '\\b/login\\b'
+]
+const FALLBACK_SUCCESS_PATTERNS = [
+  'if you do not want to login next time', 'successfully registered',
+  'registration successful', 'registered successfully', 'you are now registered',
+  'account created', 'successfully logged in', 'login successful',
+  'successfully authenticated', 'welcome back', 'berhasil mendaftar',
+  'pendaftaran berhasil', 'berhasil masuk', 'login berhasil',
+  'logged in successfully', 'authentication successful',
+  'you are now logged in', 'already logged in', 'sudah login', 'berhasil login'
+]
+const REGISTER_PROMPT_PATTERNS = Array.isArray(config.registerPromptPatterns) && config.registerPromptPatterns.length ? config.registerPromptPatterns : FALLBACK_REGISTER_PROMPT_PATTERNS
+const LOGIN_PROMPT_PATTERNS = Array.isArray(config.loginPromptPatterns) && config.loginPromptPatterns.length ? config.loginPromptPatterns : FALLBACK_LOGIN_PROMPT_PATTERNS
+const SUCCESS_PATTERNS = Array.isArray(config.successPatterns) && config.successPatterns.length ? config.successPatterns : FALLBACK_SUCCESS_PATTERNS
+const PROMPT_TIMEOUT = Number(config.promptDetectionTimeout) > 0 ? Number(config.promptDetectionTimeout) : 30000
+const RESPONSE_TIMEOUT = Number(config.responseTimeout) > 0 ? Number(config.responseTimeout) : 30000
+const MOVE_DELAY = Number.isFinite(Number(config.moveDelay)) ? Number(config.moveDelay) : 4000
+const LOAD_DELAY = Number.isFinite(Number(config.loadDelay)) ? Number(config.loadDelay) : 10000
+const RANDOM_MOVE_DELAY = Number.isFinite(Number(config.randomMoveDelay)) ? Number(config.randomMoveDelay) : 1500
+
 function isConnected(bot) {
   return Boolean(bot && bot._client && !bot._client.ended)
 }
@@ -34,8 +67,8 @@ function sendAuthCommand(bot, options, type) {
   if (!password) throw new Error(`Password ${type} belum diisi untuk ${options.username}.`)
 
   const template = type === 'register'
-    ? (options.registerCommand || config.registerCommand)
-    : (options.loginCommand || config.loginCommand)
+    ? (options.registerCommand || config.registerCommand || '/register {password}')
+    : (options.loginCommand || config.loginCommand || '/login {password}')
   bot.chat(buildCommand(template, password, options.username))
   console.log(`[AUTOLOGIN] ${options.username}: perintah ${type.toUpperCase()} dikirim.`)
 }
@@ -110,9 +143,9 @@ function authenticate(bot, options) {
       // HAMA: pesan Welcome <username> to the server! adalah penanda akun
       // perlu REGISTER. Harus cocok dengan username bot ini, bukan username lain.
       const asksRegister = (welcomePattern && welcomePattern.test(text)) ||
-        matchesAny(searchable, config.registerPromptPatterns)
-      const asksLogin = matchesAny(searchable, config.loginPromptPatterns)
-      const authSucceeded = matchesAny(searchable, config.successPatterns)
+        matchesAny(searchable, REGISTER_PROMPT_PATTERNS)
+      const asksLogin = matchesAny(searchable, LOGIN_PROMPT_PATTERNS)
+      const authSucceeded = matchesAny(searchable, SUCCESS_PATTERNS)
 
       try {
         if (authSucceeded && (phase === 'registering' || phase === 'logging_in')) {
@@ -132,14 +165,14 @@ function authenticate(bot, options) {
         if (asksLogin && phase === 'detecting') {
           phase = 'logging_in'
           sendAuthCommand(bot, options, 'login')
-          armTimeout(config.responseTimeout, 'Tidak menerima indikator autentikasi berhasil setelah /login.')
+          armTimeout(RESPONSE_TIMEOUT, 'Tidak menerima indikator autentikasi berhasil setelah /login.')
           return
         }
 
         if (asksRegister && phase === 'detecting') {
           phase = 'registering'
           sendAuthCommand(bot, options, 'register')
-          armTimeout(config.responseTimeout, 'Tidak menerima indikator autentikasi berhasil setelah /register.')
+          armTimeout(RESPONSE_TIMEOUT, 'Tidak menerima indikator autentikasi berhasil setelah /register.')
           return
         }
       } catch (err) {
@@ -164,7 +197,7 @@ function authenticate(bot, options) {
       client.on(eventName, onTitlePacket)
       clientListeners.push([eventName, onTitlePacket])
     }
-    armTimeout(config.promptDetectionTimeout, 'Tidak ada permintaan autentikasi.')
+    armTimeout(PROMPT_TIMEOUT, 'Tidak ada permintaan autentikasi.')
   })
 }
 
@@ -180,13 +213,13 @@ async function runJoinSequence(bot, options) {
     await sendWebhook('🔐 Authentication', `Bot: ${options.username}\nMetode: ${authResult.method}`)
   }
   if (options.targetServer) {
-    await delay(config.moveDelay + Math.floor(Math.random() * config.randomMoveDelay))
+    await delay(MOVE_DELAY + Math.floor(Math.random() * RANDOM_MOVE_DELAY))
     if (!isConnected(bot)) return
     console.log(`[AUTOLOGIN] ${options.username}: mengirim perintah pindah server: ${options.targetServer}`)
     bot.chat(options.targetServer)
     await sendWebhook('🌍 Move', `Bot: ${options.username}\nTarget: ${options.targetServer}`)
   }
-  await delay(config.loadDelay)
+  await delay(LOAD_DELAY)
   if (!isConnected(bot)) return
   await sendWebhook('🛌 AFK', `Bot: ${options.username}\nServer: ${options.host}`)
 }
