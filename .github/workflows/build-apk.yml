@@ -303,6 +303,25 @@ jobs:
           if [ "$FAILED" -ne 0 ]; then exit 1; fi
           echo "C++20 terkonfigurasi di kedua file."
 
+      - name: Restore stable update keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE_BIN="$PROJECT_DIR/botduta-update.keystore"
+          KEYSTORE_B64="$PROJECT_DIR/botduta-update.keystore.b64"
+          if [ ! -s "$KEYSTORE_BIN" ] && [ -s "$KEYSTORE_B64" ]; then
+            echo "File keystore biner tidak ada; mengubah botduta-update.keystore.b64 kembali menjadi biner"
+            base64 -d "$KEYSTORE_B64" > "$KEYSTORE_BIN"
+          fi
+          if [ -s "$KEYSTORE_BIN" ]; then
+            echo "Stable update keystore ditemukan: $KEYSTORE_BIN"
+            if command -v keytool >/dev/null 2>&1; then
+              keytool -list -keystore "$KEYSTORE_BIN" -storepass botduta-update -alias botduta >/dev/null && echo "Stable update keystore OK"
+            fi
+          else
+            echo "PERINGATAN: stable update keystore tidak ditemukan; Gradle memakai debug signing bawaan"
+          fi
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}
