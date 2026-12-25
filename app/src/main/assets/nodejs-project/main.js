@@ -850,50 +850,17 @@ async function runConnection(entry, profile) {
     entry.bot = bot
     bot._botDutaOptions = profile
 
-    // Buffer pesan sebelum spawn: prompt login/register server sering
-    // dikirim saat join, sebelum event 'spawn' Mineflayer, sehingga listener
-    // AutoLogin (dipasang saat spawn) akan melewatkannya. Engine autologin
-    // memutar ulang buffer ini (bot._botDutaEarlyTexts) saat deteksi dimulai.
-    bot._botDutaSpawned = false
-    bot._botDutaEarlyTexts = []
-    let earlyComponentToText = value => {
-      if (value == null) return ''
-      if (typeof value !== 'object') return String(value)
-      if (Array.isArray(value)) return value.map(earlyComponentToText).join('')
-      return earlyComponentToText(value.text != null ? value.text : (value.extra || ''))
-    }
-    let earlyPacketText = value => (value == null ? '' : String(value))
-    let earlyDeepText = () => ''
+    // Buffer pesan sebelum spawn dipasang helper engine autologin (prompt
+    // server sering tiba saat join, sebelum event 'spawn' Mineflayer).
     try {
-      const autologinEngine = require('./botduta/features/autologin/engine')
-      if (typeof autologinEngine.componentToText === 'function') earlyComponentToText = autologinEngine.componentToText
-      if (typeof autologinEngine.packetText === 'function') earlyPacketText = autologinEngine.packetText
-      if (typeof autologinEngine.deepPacketText === 'function') earlyDeepText = autologinEngine.deepPacketText
-    } catch (_) {}
-    const bufferEarlyText = (text, source) => {
-      if (bot._botDutaSpawned) return
-      const value = String(text == null ? '' : text).trim()
-      if (value) bot._botDutaEarlyTexts.push({ text: value, source })
-    }
-    bot.on('messagestr', message => bufferEarlyText(message, 'chat-awal'))
-    bot.on('message', jsonMsg => {
-      try { bufferEarlyText(earlyComponentToText(jsonMsg), 'chat-awal') } catch (_) {}
-    })
-    if (bot._client) {
-      for (const eventName of ['title', 'set_title_text', 'set_title_subtitle', 'set_action_bar_text']) {
-        bot._client.on(eventName, packet => {
-          if (packet && typeof packet === 'object' && packet.action &&
-              !['title', 'subtitle', 'actionbar'].includes(packet.action)) return
-          try { bufferEarlyText(earlyPacketText(packet), 'title-awal') } catch (_) {}
-        })
-      }
-      // Catch-all packet teks pra-spawn (boss_bar/scoreboard/window/dialog/
-      // title bernama baru): apa pun saluran prompt server, tertampung di
-      // sini dan diputar ulang ke detektor saat spawn.
-      bot._client.on('packet', (data, meta) => {
-        const name = (meta && meta.name) || ''
-        if (!/(title|action_bar|chat|message|boss_bar|scoreboard|team|window|container|book|dialog|payload|slot)/i.test(name)) return
-        try { bufferEarlyText(earlyPacketText(data) || earlyDeepText(data), 'packet-awal:' + name) } catch (_) {}
+      require('./botduta/features/autologin/engine').attachEarlyTextBuffer(bot)
+    } catch (_) {
+      bot._botDutaSpawned = false
+      bot._botDutaEarlyTexts = []
+      bot.on('messagestr', message => {
+        if (bot._botDutaSpawned) return
+        const value = String(message == null ? '' : message).trim()
+        if (value) bot._botDutaEarlyTexts.push({ text: value, source: 'chat-awal' })
       })
     }
     entry.chatHistory = entry.chatHistory || []
