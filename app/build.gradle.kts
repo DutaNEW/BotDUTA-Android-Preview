@@ -14,7 +14,7 @@ android {
         versionName = "0.4.0-full-features"
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
         externalNativeBuild {
-            cmake { cppFlags += "-std=c++17" }
+            cmake { cppFlags += "-std=c++20" }
         }
     }
     externalNativeBuild {
