@@ -354,7 +354,15 @@ jobs:
           test -s "$APK"
           echo '[smoke] Menginstall APK...'
           adb install -r "$APK"
-          adb reverse tcp:3210 tcp:3210
+          # PERBAIKAN (2026-12-25): gunakan `adb forward`, BUKAN `adb reverse`.
+          # Server Node BotDUTA listen di 127.0.0.1:3210 DI DALAM emulator;
+          # curl di host harus diteruskan masuk ke emulator. `adb reverse`
+          # justru membuat adbd LISTEN di port 3210 emulator, sehingga saat
+          # Node menyala muncul "EADDRINUSE: address already in use
+          # 127.0.0.1:3210" dan API tidak pernah listen. --remove-all dulu
+          # untuk memastikan tidak ada sisa reverse dari percobaan lama.
+          adb reverse --remove-all || true
+          adb forward tcp:3210 tcp:3210
           adb shell am force-stop site.serbatools.botduta || true
           echo '[smoke] Menjalankan aplikasi...'
           adb shell monkey -p site.serbatools.botduta 1
