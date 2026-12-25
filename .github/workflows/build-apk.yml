@@ -91,27 +91,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsSL https://api.github.com/repos/fogtape/nodejs-mobile/releases/tags/v24.22.1-0 -o release.json
-          test "$(jq -r '.tag_name' release.json)" = 'v24.22.1-0' || { echo 'Unexpected Node.js Mobile release tag'; exit 1; }
-          # Regex jq harus memakai \\. (backslash ganda): di dalam string jq,
-          # "\." bukan escape yang valid dan jq 1.7 menolaknya
-          # ("Invalid escape ... while parsing"). Fallback contains() dipakai
-          # bila pola regex tidak menemukan aset apa pun.
-          ASSET_URL="$(jq -r '.assets[] | select(.name | test("nodejs-mobile-android-24\\.22\\.1-0\\.zip$"; "i")) | .browser_download_url' release.json | head -n 1)"
-          if [ -z "$ASSET_URL" ]; then
-            ASSET_URL="$(jq -r '.assets[] | select(.name | contains("nodejs-mobile-android-24.22.1-0.zip")) | .browser_download_url' release.json | head -n 1)"
-          fi
-          test -n "$ASSET_URL" || { echo 'Android runtime ZIP not found in release assets'; exit 1; }
-          echo "Downloading Node.js Mobile 24.22.1-0: $ASSET_URL"
-          # PERBAIKAN: file HARUS disimpan dengan nama aslinya. SHA256SUMS
-          # upstream mencantumkan "nodejs-mobile-android-24.22.1-0.zip",
-          # sedangkan versi lama mengunduh sebagai "nodejs-mobile-android.zip"
-          # sehingga `sha256sum -c` gagal: "No such file or directory".
+          # PERBAIKAN (2026-12-25): JANGAN lewat api.github.com tanpa token —
+          # kuota API anonim per-IP runner cepat habis dan sering 403
+          # ("API rate limit exceeded"). Nama aset release v24.22.1-0 sudah
+          # tetap & terverifikasi, jadi unduh langsung dari URL release
+          # (tidak kena rate limit API), lalu verifikasi dengan SHA256SUMS
+          # dari release yang sama persis seperti sebelumnya.
+          # File HARUS disimpan dengan nama aslinya agar cocok dengan SHA256SUMS.
+          RELEASE_BASE="https://github.com/fogtape/nodejs-mobile/releases/download/v24.22.1-0"
           RUNTIME_ZIP="nodejs-mobile-android-24.22.1-0.zip"
-          curl -fL "$ASSET_URL" -o "$RUNTIME_ZIP"
-          CHECKSUM_URL="$(jq -r '.assets[] | select(.name == "SHA256SUMS") | .browser_download_url' release.json | head -n 1)"
-          test -n "$CHECKSUM_URL" || { echo 'SHA256SUMS asset is required; refusing an unverified Node runtime'; exit 1; }
-          curl -fsSL "$CHECKSUM_URL" -o SHA256SUMS
+          echo "Mengunduh Node.js Mobile 24.22.1-0 dari $RELEASE_BASE"
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors "$RELEASE_BASE/$RUNTIME_ZIP" -o "$RUNTIME_ZIP"
+          curl -fsSL --retry 3 --retry-delay 5 --retry-all-errors "$RELEASE_BASE/SHA256SUMS" -o SHA256SUMS
           grep -E "[ *]nodejs-mobile-android-24\.22\.1-0\.zip$" SHA256SUMS > runtime-checksum.txt
           test -s runtime-checksum.txt || { echo 'Runtime archive checksum entry not found'; exit 1; }
           sha256sum -c runtime-checksum.txt
