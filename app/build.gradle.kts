@@ -12,7 +12,12 @@ android {
         targetSdk = 34
         versionCode = 16
         versionName = "0.4.0-full-features"
-        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+        // CATATAN: abiFilters SENGAJA tidak dipakai di sini. Mulai split APK
+        // per-ABI (blok splits di bawah), abiFilters yang terdeteksi AGP
+        // sebagai konflik dengan filter splits: "Conflicting configuration:
+        // 'arm64-v8a,x86_64' in ndk abiFilters cannot be present when splits
+        // abi filters are set". Daftar ABI sekarang ditentukan oleh
+        // splits.abi.include().
         externalNativeBuild {
             cmake {
                 cppFlags += "-std=c++20"
@@ -64,6 +69,9 @@ android {
     splits {
         abi {
             isEnable = true
+            // reset() wajib: tanpa ini, include() MENAMBAHKAN ke daftar ABI
+            // default bawaan AGP (semua arsitektur), bukan menggantikannya.
+            reset()
             include("arm64-v8a", "x86_64")
             isUniversalApk = false
         }
