@@ -308,6 +308,11 @@ jobs:
           APK_X64_SHA="$(unzip -p "$APK" lib/x86_64/libnode.so | sha256sum | awk '{print $1}')"
           INFO_ARM64_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-build-info.json | jq -r '.arm64LibnodeSha256')"
           INFO_X64_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-build-info.json | jq -r '.x86_64LibnodeSha256')"
+          # Diagnostik: tampilkan hash & ukuran agar penyebab mismatch
+          # (mis. AGP men-strip libnode saat packaging) terlihat dari log.
+          echo "libnode SHA256 expected (staged jniLibs): arm64=$INFO_ARM64_SHA x86_64=$INFO_X64_SHA"
+          echo "libnode SHA256 actual (inside APK):       arm64=$APK_ARM64_SHA x86_64=$APK_X64_SHA"
+          unzip -l "$APK" | grep -E 'lib/(arm64-v8a|x86_64)/libnode\.so' || true
           test "$APK_ARM64_SHA" = "$INFO_ARM64_SHA" || { echo 'Embedded ARM64 runtime SHA does not match APK libnode.so'; exit 1; }
           test "$APK_X64_SHA" = "$INFO_X64_SHA" || { echo 'Embedded x86_64 runtime SHA does not match APK libnode.so'; exit 1; }
           echo 'APK packaging and runtime fingerprint checks passed.'
