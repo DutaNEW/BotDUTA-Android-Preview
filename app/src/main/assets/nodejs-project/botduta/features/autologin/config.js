@@ -1,7 +1,10 @@
 // AutoAuth HAMA UNIVERSE
 module.exports = {
   // Beri waktu agar pesan chat/title awal server sempat diterima.
-  promptDetectionTimeout: 15000,
+  // 30 dtk: beri ruang untuk server yang mengirim prompt login/title agak
+  // lambat setelah spawn (antrean/lag). Di server tanpa auth, perpindahan
+  // server menunggu selama ini sebelum perintah target dikirim.
+  promptDetectionTimeout: 30000,
   responseTimeout: 30000,
   moveDelay: 4000,
   loadDelay: 10000,
@@ -45,6 +48,12 @@ module.exports = {
     'berhasil mendaftar',
     'pendaftaran berhasil',
     'berhasil masuk',
-    'login berhasil'
+    'login berhasil',
+    'logged in successfully',
+    'authentication successful',
+    'you are now logged in',
+    'already logged in',
+    'sudah login',
+    'berhasil login'
   ]
 }
