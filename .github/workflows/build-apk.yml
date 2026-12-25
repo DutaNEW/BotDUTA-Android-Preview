@@ -333,6 +333,36 @@ jobs:
           sudo udevadm trigger --name-match=kvm || true
           ls -l /dev/kvm || echo '/dev/kvm not present on this runner; TCG fallback will be used'
 
+      # PERBAIKAN (2026-12-25): android-emulator-runner menjalankan input
+      # `script` PER BARIS sebagai proses `sh -c` terpisah, sehingga variabel
+      # shell (mis. $APK) hilang antar-baris dan `adb install -r "$APK"`
+      # menerima nama file kosong ("filename doesn't end .apk"). Karena itu
+      # skrip smoke ditulis ke file lebih dulu (langkah bash biasa, utuh
+      # satu proses), lalu runner hanya dipanggil dengan satu baris perintah.
+      - name: Write emulator smoke script
+        shell: bash
+        run: |
+          cat > "$GITHUB_WORKSPACE/emulator-smoke.sh" <<'EOS'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          adb install -r "$APK"
+          adb reverse tcp:3210 tcp:3210
+          adb shell am force-stop site.serbatools.botduta || true
+          adb shell monkey -p site.serbatools.botduta 1
+          # Polling lebih lama: startup Node + load dependensi di
+          # emulator (apalagi bila fallback ke TCG) bisa > 2 menit.
+          for i in $(seq 1 180); do
+            if curl -fsS http://127.0.0.1:3210/runtime-diagnostics -o runtime-diagnostics.json; then break; fi
+            sleep 2
+          done
+          test -s runtime-diagnostics.json || { echo '--- logcat tail ---'; adb logcat -d | tail -200; echo 'Runtime API did not start on emulator'; exit 1; }
+          cat runtime-diagnostics.json
+          jq -e '.runtimeReady == true and .node == "v24.22.1" and .nodeMobile == "24.22.1-0" and .minecraftData26_3.protocolVersion == 777 and .pinsVerified == true and .lockfileVerified == true' runtime-diagnostics.json
+          EOS
+          chmod +x "$GITHUB_WORKSPACE/emulator-smoke.sh"
+
       - name: Android emulator runtime smoke (must report Node 24 + Minecraft 26.3)
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -347,22 +377,7 @@ jobs:
           # Boot TCG jauh lebih lambat daripada KVM — beri waktu 20 menit
           # (default action hanya 600 detik).
           emulator-boot-timeout: 1200
-          script: |
-            set -euo pipefail
-            APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
-            adb install -r "$APK"
-            adb reverse tcp:3210 tcp:3210
-            adb shell am force-stop site.serbatools.botduta || true
-            adb shell monkey -p site.serbatools.botduta 1
-            # Polling lebih lama: startup Node + load dependensi di
-            # emulator (apalagi bila fallback ke TCG) bisa > 2 menit.
-            for i in $(seq 1 180); do
-              if curl -fsS http://127.0.0.1:3210/runtime-diagnostics -o runtime-diagnostics.json; then break; fi
-              sleep 2
-            done
-            test -s runtime-diagnostics.json || { echo '--- logcat tail ---'; adb logcat -d | tail -200; echo 'Runtime API did not start on emulator'; exit 1; }
-            cat runtime-diagnostics.json
-            jq -e '.runtimeReady == true and .node == "v24.22.1" and .nodeMobile == "24.22.1-0" and .minecraftData26_3.protocolVersion == 777 and .pinsVerified == true and .lockfileVerified == true' runtime-diagnostics.json
+          script: bash "$GITHUB_WORKSPACE/emulator-smoke.sh"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
