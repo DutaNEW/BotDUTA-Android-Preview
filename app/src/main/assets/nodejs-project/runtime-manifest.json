@@ -1,0 +1,12 @@
+{
+  "appVersion": "0.4.0",
+  "nodeRuntime": "24.22.1-0",
+  "pins": {
+    "mineflayer": "ad4af12611fd55309bb387b2b416212bffb0eddf",
+    "minecraft-protocol": "3473413d32ee09af55aa77579000391be3bb9753",
+    "prismarine-chunk": "a96fd7050163b5ae3cbce240deab453a03cd3bc2",
+    "prismarine-physics": "1667e81126f6bc372510b8a60d429948c7cdfe4e",
+    "minecraft-data": "312f3cada17a7d9e2e1a1834fe26f17296163096"
+  },
+  "lockfileSha256": "GENERATED_BY_CI"
+}

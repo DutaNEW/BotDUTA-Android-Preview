@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0a0f19">
+<title>BotDUTA Android</title>
+<style>
+:root{--bg:#0a0f19;--panel:#111a29;--panel2:#172235;--line:#26364d;--muted:#91a2b9;--text:#edf4ff;--blue:#62a7ff;--green:#42d69a;--amber:#f6bd60;--red:#ff7185}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:88px}
+button,input,select,textarea{font:inherit}input,select,textarea{font-size:16px!important;touch-action:manipulation;user-select:text;-webkit-user-select:text}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outline:2px solid #62a7ff33!important}
+.app{max-width:600px;margin:auto;padding:18px 16px 24px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#2d83e6,#17417a);display:grid;place-items:center;font-size:21px;font-weight:900;box-shadow:0 8px 25px #1c5ca444}
+.brand b{font-size:17px;letter-spacing:.5px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.avatar{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--blue);font-weight:700}
+.eyebrow{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:700}
+.heading{font-size:26px;font-weight:800;margin:5px 0 3px}.sub{color:var(--muted);font-size:12px;line-height:1.5}
+.hero{background:linear-gradient(120deg,#142d4c,#142238 60%,#18233a);border:1px solid #284669;border-radius:20px;padding:17px;margin:18px 0}
+.hero-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hero strong{font-size:16px}
+.pill{border-radius:99px;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.5px;background:#3b2e19;color:var(--amber);white-space:nowrap}
+.pill.on{background:#153c32;color:var(--green)}.pill.err{background:#3d1d27;color:var(--red)}
+.hero p{color:#b4c7df;font-size:12px;line-height:1.5;margin:8px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#0c1727aa;border:1px solid #2a4565;border-radius:12px;padding:10px;min-width:0}
+.stat b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat span{color:#a8bad0;font-size:10px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px}
+.section-head h2{font-size:15px;margin:0}.link{color:var(--blue);background:none;border:0;font-size:11px;font-weight:700}
+.bot{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.bot-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.bot-name{font-weight:750;font-size:15px}.server{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.45;word-break:break-word}
+.bot-actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 13px;border-radius:10px;font-size:11px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#071321}
+.btn.danger{background:#3d1d27;border-color:#6b2a3a;color:var(--red)}
+.btn.stop{color:var(--red)}.btn:active{filter:brightness(1.25)}
+.tag{font-size:9px;color:var(--amber);background:#3b2e19;padding:4px 7px;border-radius:20px;font-weight:800;white-space:nowrap}
+.tag.green{color:var(--green);background:#153c32}.tag.red{color:var(--red);background:#3d1d27}.tag.blue{color:var(--blue);background:#17304f}.tag.grey{color:var(--muted);background:#232f42}
+.feat-chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.chip{font-size:10px;padding:4px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:var(--panel2)}
+.chip.on{color:var(--green);border-color:#1f5c44;background:#12291f}
+.feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.feature{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px;min-width:0}
+.feature-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.feature-icon{width:30px;height:30px;border-radius:10px;background:#1c3554;display:grid;place-items:center;font-size:15px;flex:none}
+.feature b{font-size:12px;display:block;margin-top:9px}.feature small{color:var(--muted);font-size:10px;line-height:1.4;display:block;margin-top:2px}
+.switch{appearance:none;-webkit-appearance:none;width:35px;height:20px;border-radius:20px;background:#39465a;position:relative;outline:none;flex:none;transition:.2s;border:0;padding:0}
+.switch:before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
+.switch:checked{background:#238b68}.switch:checked:before{left:18px}
+.activity{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 13px}
+.log{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #233148;font-size:11px;line-height:1.45}
+.log:last-child{border:0}.time{color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
+.ok{color:var(--green)}.warn{color:var(--amber)}.err{color:var(--red)}.muted{color:var(--muted)}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#0e1624f5;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:9px 8px max(10px,env(safe-area-inset-bottom));backdrop-filter:blur(15px)}
+.nav-inner{display:flex;max-width:600px;width:100%;justify-content:space-around}
+.nav button{background:none;border:0;color:var(--muted);font-size:10px;display:grid;gap:3px;justify-items:center;padding:4px 10px;cursor:pointer}
+.nav button span{font-size:18px}.nav button.active{color:var(--blue)}
+.page{display:none}.page.active{display:block}
+.field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px;line-height:1.4}
+.field input,.field select,.field textarea{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text);outline:none}
+.field textarea{line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px!important}
+.field .hint{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.45}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.config-card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:11px}
+.config-card h3{font-size:13px;margin:0 0 4px}.config-card>p{font-size:11px;color:var(--muted);margin:0 0 6px;line-height:1.5}
+.notice{font-size:11px;line-height:1.55;color:#b8c9df;background:#17283c;border:1px solid #29435f;border-radius:12px;padding:12px;margin-top:15px;white-space:pre-wrap;word-break:break-word}
+.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#e8f1ff;color:#0a1422;border-radius:12px;padding:11px 16px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:92vw;text-align:center}
+.toast.show{opacity:1}
+.checkrow{display:flex;align-items:center;gap:9px;margin:10px 0;color:var(--muted);font-size:12px;cursor:pointer}
+.checkrow input{width:18px;height:18px;flex:none}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #1d2a3f}
+.switchrow:last-child{border-bottom:0}
+.switchrow .lab b{font-size:12px;display:block}.switchrow .lab small{color:var(--muted);font-size:10px;line-height:1.4;display:block;margin-top:2px}
+/* Console */
+.console-box{background:#070b12;border:1px solid var(--line);border-radius:14px;padding:12px;height:46vh;min-height:300px;overflow-y:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
+.logline{font-size:11px;line-height:1.55;padding:2px 0;border-bottom:1px solid #101a29;word-break:break-word;white-space:pre-wrap}
+.logline .lt{color:#5f748f}.logline.lvl-error{color:#ff9aa8}.logline.lvl-warn{color:#f6c97a}.logline.lvl-info{color:#c7d8ee}
+.logline .cmd{color:var(--blue);font-weight:700}
+.quickrow{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.quickrow .btn{font-family:ui-monospace,Menlo,monospace;font-size:10px;padding:7px 10px}
+details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
+.empty{text-align:center;color:var(--muted);padding:22px 14px;font-size:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+  <div class="brand"><div class="logo">B</div><div><b>BOTDUTA</b><small>ANDROID · FULL FEATURES v0.4.0</small></div></div>
+  <button class="avatar" onclick="toast('BotDUTA Android — runtime lokal di HP kamu')">DU</button>
+</header>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="dashboard" class="page active">
+  <div class="eyebrow">Control center</div><div class="heading">Dashboard</div><div class="sub">Pantau dan kendalikan semua bot Minecraft dari satu aplikasi.</div>
+  <div class="hero">
+    <div class="hero-row"><strong>Local Runtime</strong><span class="pill" id="runtimePill">MENUNGGU RUNTIME</span></div>
+    <p id="runtimeMessage">Memulai Node.js lokal &amp; memuat engine BotDUTA v2.13.0…</p>
+    <div class="stats">
+      <div class="stat"><b id="nodeVersion">—</b><span>Node.js</span></div>
+      <div class="stat"><b id="mineflayerVersion">—</b><span>Mineflayer</span></div>
+      <div class="stat"><b id="botsOnlineStat">—</b><span>Bot online</span></div>
+    </div>
+    <div class="bot-actions" style="margin-top:14px">
+      <button class="btn primary" onclick="startAllBots()">▶ Start Semua Bot</button>
+      <button class="btn danger" onclick="stopAllBots()">■ Stop Semua Bot</button>
+    </div>
+  </div>
+
+  <div class="section-head"><h2>Bot kamu</h2><button class="link" onclick="showPage('bots')">KELOLA SEMUA</button></div>
+  <div id="dashboardBotList"></div>
+
+  <div class="section-head"><h2>Aktivitas terakhir</h2><button class="link" onclick="showPage('console')">BUKA CONSOLE</button></div>
+  <div class="activity" id="activityList"><div class="log"><span class="time">—</span><span class="muted">Belum ada aktivitas. Log realtime ada di halaman Console.</span></div></div>
+</section>
+
+<!-- ============ BOTS ============ -->
+<section id="bots" class="page">
+  <div class="eyebrow">Management</div><div class="heading">Bot profiles</div>
+  <div class="sub">Tambah, edit, dan jalankan banyak bot. Password &amp; konfigurasi tersimpan aman di penyimpanan privat aplikasi ini (filesDir), bukan di APK.</div>
+  <div id="botList" style="margin-top:18px"></div>
+  <button class="btn primary" style="width:100%;padding:14px;font-size:13px" onclick="openBotEditor()">＋ Tambah Bot</button>
+  <div class="notice">Tips: username harus sama persis dengan nama akun Minecraft (mode offline). Untuk server premium/Microsoft pilih Auth “Microsoft” di form Tambah/Edit Bot. Jangan bagikan APK yang sudah berisi profil bot.</div>
+</section>
+
+<!-- ============ BOT EDITOR ============ -->
+<section id="bot-editor" class="page">
+  <div class="eyebrow">Bot configuration</div><div class="heading" id="editorTitle">Tambah Bot</div>
+  <div class="sub">Konfigurasi lengkap satu bot: server, login/register, dan versi Minecraft.</div>
+  <input type="hidden" id="botId">
+  <div class="config-card" style="margin-top:18px">
+    <div class="field"><label>Nama bot / username Minecraft *</label><input id="botUsername" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contoh: DutaNEKO"></div>
+    <div class="field"><label>Alamat server (host / IP) *</label><input id="botHost" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="play.example.net"></div>
+    <div class="row">
+      <div class="field"><label>Port</label><input id="botPort" type="number" inputmode="numeric" value="25565"><div class="hint">Dipakai langsung bila Auto SRV mati / SRV tidak ditemukan.</div></div>
+      <div class="field"><label>Perintah pindah server (opsional)</label><input id="botTarget" type="text" autocomplete="off" autocapitalize="off" placeholder="/server survival"></div>
+    </div>
+    <label class="checkrow"><input id="botAutoSrv" type="checkbox" checked> Deteksi DNS SRV otomatis (disarankan untuk domain server Minecraft)</label>
+    <div class="row">
+      <div class="field"><label>Metode autentikasi</label>
+        <select id="botAuth">
+          <option value="offline">Offline (server cracked / offline-mode)</option>
+          <option value="microsoft">Microsoft (premium / online-mode)</option>
+        </select>
+      </div>
+      <div class="field"><label>Versi Minecraft</label>
+        <select id="botVersionSel" onchange="onVersionSelChange()">
+          <option value="auto">Otomatis (ikuti Config/deteksi server)</option>
+          <option value="1.18.1">1.18.1</option><option value="1.19.4">1.19.4</option>
+          <option value="1.20.1">1.20.1</option><option value="1.20.4">1.20.4</option>
+          <option value="1.20.6">1.20.6</option><option value="1.21">1.21</option>
+          <option value="1.21.1">1.21.1</option><option value="1.21.4">1.21.4</option>
+          <option value="custom">Versi lain (manual)…</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" id="botVersionCustomWrap" style="display:none"><label>Versi manual</label><input id="botVersionCustom" type="text" autocomplete="off" autocapitalize="off" placeholder="Contoh: 1.21.3 atau 26.3"></div>
+    <div class="field"><label>Password server (/login &amp; /register)</label><input id="botPassword" type="password" autocomplete="new-password" placeholder="Masukkan password bot">
+      <div class="hint" id="botPasswordHint">Saat edit profil: kosongkan kolom ini untuk mempertahankan password lama.</div></div>
+    <div class="field"><label>Password register khusus (opsional)</label><input id="botRegisterPassword" type="password" autocomplete="new-password" placeholder="Kosongkan jika sama dengan password login"></div>
+    <label class="checkrow"><input id="botShowPw" type="checkbox" onchange="togglePwVisibility()"> Tampilkan password</label>
+    <div class="row">
+      <div class="field"><label>Perintah register (opsional)</label><input id="botRegisterCommand" type="text" autocomplete="off" autocapitalize="off" placeholder="/register {password}"><div class="hint">Placeholder: {password} {username}. Kosong = default Config.</div></div>
+      <div class="field"><label>Perintah login (opsional)</label><input id="botLoginCommand" type="text" autocomplete="off" autocapitalize="off" placeholder="/login {password}"></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn primary" style="padding:13px" onclick="saveBot()">Simpan Bot</button>
+      <button class="btn" style="padding:13px" onclick="showPage('bots')">Batal</button>
+    </div>
+  </div>
+  <div class="config-card">
+    <h3>Smart Network Diagnostics</h3>
+    <p>Periksa koneksi dari jaringan HP ini sebelum Connect: DNS SRV <code>_minecraft._tcp</code>, IPv4/IPv6, TCP ke port server, dan versi Minecraft via Server List Ping.</p>
+    <div class="bot-actions">
+      <button class="btn" onclick="testInternet()">Test Internet</button>
+      <button class="btn" onclick="testMinecraft()">Test Minecraft TCP</button>
+      <button class="btn primary" onclick="detectMinecraftVersionUI()">Deteksi Versi Otomatis</button>
+    </div>
+    <div id="testResult" class="notice">Belum ada pengujian.</div>
+  </div>
+</section>
+
+<!-- ============ FITUR ============ -->
+<section id="features" class="page">
+  <div class="eyebrow">Automation</div><div class="heading">Fitur BotDUTA</div>
+  <div class="sub">Sakelar di sini langsung memanggil engine bot (bukan simulasi). Bila bot sedang online, fitur langsung berjalan/berhenti. Bila bot offline, sakelar menyimpan preset yang akan dipulihkan otomatis (Recovery) setelah bot spawn &amp; AutoLogin selesai.</div>
+  <div class="config-card" style="margin-top:16px">
+    <div class="hero-row"><h3 style="margin:0">📦 Auto Storage</h3><span class="tag">BAGIAN DARI AUTO BUY</span></div>
+    <p style="margin-top:8px">Menyimpan spawner berlebih ke Chest/Barrel/Shulker Box terdekat setelah Auto Buy membeli. Diatur di sini, detail radius/itemnya di halaman Config.</p>
+    <div class="switchrow"><div class="lab"><b>Auto Storage</b><small>Aktif = setelah tiap pembelian, spawner berlebih disimpan ke container (menyisakan 1 di inventory).</small></div><input class="switch" type="checkbox" id="storageToggle" onchange="toggleStorage(this)"></div>
+  </div>
+  <div id="featureCards" style="margin-top:4px"></div>
+  <div class="notice">Pengecualian: Auto Storage tidak punya perintah terpisah — ia selalu jalan sebagai bagian dari Auto Buy (sama seperti BotDUTA v2.13.0 desktop). Sakelar fitur global (mengizinkan/menonaktifkan sebuah fitur untuk semua bot) ada di halaman Config.</div>
+</section>
+
+<!-- ============ CONSOLE ============ -->
+<section id="console" class="page">
+  <div class="eyebrow">Realtime</div><div class="heading">Console</div>
+  <div class="sub">Log engine BotDUTA secara langsung (termasuk AutoLogin, Attack, Fishing, AutoBuy, Macro, Reconnect). Kirim perintah seperti di versi desktop.</div>
+  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center">
+    <select id="consoleBotFilter" onchange="applyLogFilter()" style="flex:1;min-width:140px;padding:10px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text)">
+      <option value="">Semua bot</option>
+    </select>
+    <label class="checkrow" style="margin:0"><input type="checkbox" id="chkAutoscroll" checked> Auto-scroll</label>
+    <button class="btn" onclick="clearLogView()">Bersihkan</button>
+    <button class="btn" onclick="copyLogs()">Salin Log</button>
+  </div>
+  <div class="console-box" id="consoleLog" style="margin-top:10px"></div>
+
+  <div class="quickrow">
+    <button class="btn" onclick="runQuick('help')">help</button>
+    <button class="btn" onclick="runQuick('list')">list</button>
+    <button class="btn" onclick="runQuick('attack status')">attack status</button>
+    <button class="btn" onclick="runQuick('autobuy status')">autobuy status</button>
+    <button class="btn" onclick="runQuick('fish all')">fish all</button>
+    <button class="btn" onclick="runQuick('fishstop all')">fishstop all</button>
+    <button class="btn" onclick="runQuick('attack all')">attack all</button>
+    <button class="btn" onclick="runQuick('attackstop all')">attackstop all</button>
+    <button class="btn" onclick="runQuick('autobuy all')">autobuy all</button>
+    <button class="btn" onclick="runQuick('autobuystop all')">autobuystop all</button>
+    <button class="btn" onclick="runQuick('mc all')">mc all</button>
+    <button class="btn" onclick="runQuick('mcstop all')">mcstop all</button>
+    <button class="btn" onclick="runQuick('start all')">start all</button>
+  </div>
+  <div style="display:flex;gap:8px">
+    <input id="consoleInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ketik perintah console… contoh: fish DutaNEKO"
+      style="flex:1;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text)"
+      onkeydown="if(event.key==='Enter'){sendConsoleCommand()}">
+    <button class="btn primary" style="padding:12px 16px" onclick="sendConsoleCommand()">Kirim</button>
+  </div>
+
+  <div class="config-card" style="margin-top:16px">
+    <h3>💬 Quick Chat ke Bot</h3>
+    <p>Kirim chat atau perintah server langsung (mis. <code>/sell all</code>, <code>/shard</code>, <code>/server survival</code>) tanpa format console.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="chatBotSelect" style="flex:1;min-width:130px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text)"></select>
+      <input id="chatInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pesan / perintah…" style="flex:2;min-width:160px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text)" onkeydown="if(event.key==='Enter'){sendQuickChat()}">
+      <button class="btn primary" style="padding:11px 15px" onclick="sendQuickChat()">Chat</button>
+    </div>
+  </div>
+
+  <details class="config-card">
+    <summary>📖 Daftar perintah console</summary>
+    <div class="notice" style="margin-top:10px">start &lt;bot|all&gt; — hubungkan bot
+stop &lt;bot|all&gt; — hentikan manual (reconnect mati)
+restart &lt;bot|all&gt; — stop lalu connect lagi
+list — semua bot + status fitur
+say &lt;bot|all&gt; &lt;pesan&gt; — kirim chat
+drop &lt;bot|all&gt; — drop semua inventory
+mc / mcstop &lt;bot|all&gt; — Macro Quantum Storage
+fish / fishstop &lt;bot|all&gt; — Auto Fishing
+attack / attackstop &lt;bot|all&gt; — Auto Attack
+attack status — status Auto Attack
+autobuy / autobuystop &lt;bot|all&gt; — Auto Buy + Auto Storage
+autobuy status — status Auto Buy
+help — bantuan
+
+Nama bot harus sama persis dengan username profil. Perintah “all” berlaku untuk semua bot yang sedang online.</div>
+  </details>
+</section>
+
+<!-- ============ CONFIG ============ -->
+<section id="config" class="page">
+  <div class="eyebrow">Customization</div><div class="heading">Konfigurasi</div>
+  <div class="sub">Seluruh pengaturan BotDUTA v2.13.0. Tersimpan di perangkat dan langsung dipakai engine — tanpa edit file kode.</div>
+  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+    <button class="btn primary" style="flex:1;padding:13px" onclick="saveGlobalSettings()">💾 Simpan Semua Konfigurasi</button>
+    <button class="btn" onclick="loadSettingsForm(true)">Muat Ulang</button>
+    <button class="btn danger" onclick="resetGlobalSettings()">Reset Default</button>
+  </div>
+  <div id="configForm" style="margin-top:14px">
+
+    <div class="config-card">
+      <div class="hero-row"><h3 style="margin:0">🌐 Umum &amp; Koneksi</h3><span class="tag">APP</span></div>
+      <div class="field"><label>Versi Minecraft global</label>
+        <input data-setting="app.minecraftVersion" data-type="mcversion" type="text" autocomplete="off" autocapitalize="off" placeholder="auto">
+        <div class="hint">Isi <b>auto</b> untuk deteksi otomatis dari server, atau versi spesifik misalnya 1.20.1 / 1.18.1. Versi per bot (form Edit Bot) mengalahkan nilai global ini.</div></div>
+      <div class="field"><label>Metode autentikasi default bot baru</label>
+        <select data-setting="app.auth" data-type="text">
+          <option value="offline">Offline (server cracked / offline-mode)</option>
+          <option value="microsoft">Microsoft (premium / online-mode)</option>
+        </select></div>
+      <div class="field"><label>Discord Webhook URL</label>
+        <input data-setting="app.webhookUrl" data-type="text" type="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…">
+        <div class="hint">Kosongkan bila tidak memakai notifikasi Discord. URL ini hanya tersimpan di HP kamu.</div></div>
+      <div class="field"><label>Kata kunci Important Chat (pisahkan koma)</label>
+        <input data-setting="app.importantChatKeywords" data-type="csv" type="text" autocomplete="off" autocapitalize="off">
+        <div class="hint">Chat server yang mengandung salah satu kata ini dikirim ke Discord webhook.</div></div>
+    </div>
+
+    <div class="config-card">
+      <div class="hero-row"><h3 style="margin:0">🔛 Sakelar Fitur Global</h3><span class="tag">GLOBAL</span></div>
+      <p style="margin-top:8px">Mematikan sakelar di sini menonaktifkan fitur itu untuk semua bot, meskipun sakelar per bot di halaman Fitur menyala.</p>
+      <div class="switchrow"><div class="lab"><b>Auto Reconnect</b><small>Sambung ulang otomatis dengan jeda bertingkat saat terputus.</small></div><input class="switch" type="checkbox" data-setting="features.autoReconnect" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Auto Login / Register</b><small>Deteksi prompt AuthMe dan kirim /login atau /register otomatis.</small></div><input class="switch" type="checkbox" data-setting="features.autoLogin" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Important Chat</b><small>Deteksi chat penting berdasarkan kata kunci di atas.</small></div><input class="switch" type="checkbox" data-setting="features.importantChat" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Discord Webhook</b><small>Kirim notifikasi login/auth/chat penting ke Discord.</small></div><input class="switch" type="checkbox" data-setting="features.discordWebhook" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Macro</b><small>Macro Quantum Storage (/sell all).</small></div><input class="switch" type="checkbox" data-setting="features.macro" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Auto Fishing</b><small>Memancing dengan Magic Fishing Rod + Fish Pellet.</small></div><input class="switch" type="checkbox" data-setting="features.autoFishing" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Auto Attack</b><small>Menyerang mob hostile di sekitar bot.</small></div><input class="switch" type="checkbox" data-setting="features.autoAttack" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Auto Buy</b><small>Membeli Iron Golem Spawner dari shop (termasuk Auto Storage).</small></div><input class="switch" type="checkbox" data-setting="features.autoBuy" data-type="bool"></div>
+    </div>
+
+    <div class="config-card">
+      <div class="hero-row"><h3 style="margin:0">⚔️ Auto Attack</h3><input class="switch" type="checkbox" data-setting="attack.enabled" data-type="bool"></div>
+      <div class="row">
+        <div class="field"><label>Jarak serang (blok)</label><input data-setting="attack.range" data-type="number" type="number" step="0.1" inputmode="decimal"></div>
+        <div class="field"><label>Cooldown antar serangan (ms)</label><input data-setting="attack.attackCooldown" data-type="number" type="number" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Interval scan (ms)</label><input data-setting="attack.scanInterval" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Putar pandangan ke target</label><select data-setting="attack.lookAtTarget" data-type="bool01"><option value="1">Ya</option><option value="0">Tidak</option></select></div>
+      </div>
+      <details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;font-weight:700">Daftar senjata prioritas &amp; mob hostile</summary>
+        <div class="field"><label>Prioritas senjata (1 per baris, paling atas = diprioritaskan)</label><textarea data-setting="attack.weaponPriority" data-type="lines" rows="6"></textarea></div>
+        <div class="field"><label>Mob hostile yang boleh diserang (1 per baris)</label><textarea data-setting="attack.hostileMobs" data-type="lines" rows="8"></textarea></div>
+      </details>
+    </div>
+
+    <div class="config-card">
+      <div class="hero-row"><h3 style="margin:0">🛒 Auto Buy</h3><input class="switch" type="checkbox" data-setting="autobuy.enabled" data-type="bool"></div>
+      <div class="row">
+        <div class="field"><label>Perintah cek saldo</label><input data-setting="autobuy.shardCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
+        <div class="field"><label>Perintah buka shop</label><input data-setting="autobuy.shopCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Slot item di shop</label><input data-setting="autobuy.itemSlot" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Saldo minimum (Shard)</label><input data-setting="autobuy.minimumShard" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Interval cek (menit)</label><input data-setting="autobuy.interval" data-type="minutes" type="number" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Maks. beli per siklus</label><input data-setting="autobuy.maxPurchasesPerCycle" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Timeout baca saldo (detik)</label><input data-setting="autobuy.responseTimeout" data-type="seconds" type="number" inputmode="numeric"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Timeout window shop (detik)</label><input data-setting="autobuy.windowTimeout" data-type="seconds" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Jeda setelah beli (ms)</label><input data-setting="autobuy.afterPurchaseDelay" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Jeda verifikasi (ms)</label><input data-setting="autobuy.verificationDelay" data-type="number" type="number" inputmode="numeric"></div>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <div class="hero-row"><h3 style="margin:0">📦 Auto Storage</h3><input class="switch" type="checkbox" data-setting="storage.enabled" data-type="bool"></div>
+      <p style="margin-top:8px">Berjalan otomatis setelah setiap pembelian Auto Buy. Container yang dikenali: Chest, Trapped Chest, Barrel, semua warna Shulker Box.</p>
+      <div class="row">
+        <div class="field"><label>Nama item yang disimpan</label><input data-setting="storage.itemName" data-type="text" type="text" autocomplete="off" autocapitalize="off"><div class="hint">ID item Mineflayer, mis. spawner.</div></div>
+        <div class="field"><label>Sisa item di inventory</label><input data-setting="storage.keepItemCount" data-type="number" type="number" inputmode="numeric"><div class="hint">Jumlah minimal yang tidak ikut disimpan.</div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Radius cari container (blok)</label><input data-setting="storage.searchRadius" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Maks. container dicek</label><input data-setting="storage.maxContainersToCheck" data-type="number" type="number" inputmode="numeric"></div>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <div class="hero-row"><h3 style="margin:0">🎣 Auto Fishing</h3><input class="switch" type="checkbox" data-setting="fishing.enabled" data-type="bool"></div>
+      <div class="row">
+        <div class="field"><label>Item fishing rod</label><input data-setting="fishing.rodName" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
+        <div class="field"><label>Item umpan (bait)</label><input data-setting="fishing.baitName" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Nama tampilan umpan</label><input data-setting="fishing.baitDisplayName" data-type="text" type="text"></div>
+        <div class="field"><label>Pasang umpan otomatis</label><select data-setting="fishing.attachBait" data-type="bool01"><option value="1">Ya</option><option value="0">Tidak</option></select></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Jeda retry (detik)</label><input data-setting="fishing.retryDelay" data-type="seconds" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Peringatan durability ≤</label><input data-setting="fishing.durabilityWarningAt" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Stop bila durability ≤</label><input data-setting="fishing.durabilityStopAt" data-type="number" type="number" inputmode="numeric"></div>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <div class="hero-row"><h3 style="margin:0">⛺ Macro Quantum Storage</h3><input class="switch" type="checkbox" data-setting="macro.enabled" data-type="bool"></div>
+      <div class="row">
+        <div class="field"><label>Blok storage</label><input data-setting="macro.storageBlock" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
+        <div class="field"><label>Perintah setelah klik slot</label><input data-setting="macro.command" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Slot klik</label><input data-setting="macro.clickSlot" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Jarak kursor scan (blok)</label><input data-setting="macro.cursorDistance" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Jeda buka (ms)</label><input data-setting="macro.delayOpen" data-type="number" type="number" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Jeda aksi (ms)</label><input data-setting="macro.delayAction" data-type="number" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Jeda retry error (ms)</label><input data-setting="macro.delayRetry" data-type="number" type="number" inputmode="numeric"></div>
+      </div>
+    </div>
+
+    <div class="config-card">
+      <div class="hero-row"><h3 style="margin:0">🔁 Smart Reconnect</h3><span class="tag">RECOVERY</span></div>
+      <div class="row">
+        <div class="field"><label>Jeda awal (detik)</label><input data-setting="reconnect.initialDelay" data-type="seconds" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Jeda maksimum (detik)</label><input data-setting="reconnect.maxDelay" data-type="seconds" type="number" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Pengali jeda</label><input data-setting="reconnect.multiplier" data-type="number" type="number" step="0.5" inputmode="decimal"></div>
+        <div class="field"><label>Dianggap stabil setelah (detik)</label><input data-setting="reconnect.stableConnectionMs" data-type="seconds" type="number" inputmode="numeric"></div>
+      </div>
+      <div class="notice" style="margin-top:4px">Pola default: 5 → 10 → 20 → 40 → maks 60 detik. Setelah tersambung stabil selama “dianggap stabil”, hitungan reconnect direset.</div>
+    </div>
+
+    <div class="config-card">
+      <h3>🔐 AutoLogin / Register</h3>
+      <div class="row">
+        <div class="field"><label>Perintah register</label><input data-setting="autologin.registerCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off"><div class="hint">Placeholder {password} {username}. Default HAMA: 1 password.</div></div>
+        <div class="field"><label>Perintah login</label><input data-setting="autologin.loginCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>Waktu tunggu prompt auth (detik)</label><input data-setting="autologin.promptDetectionTimeout" data-type="seconds" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Timeout respons auth (detik)</label><input data-setting="autologin.responseTimeout" data-type="seconds" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Jeda sebelum pindah server (detik)</label><input data-setting="autologin.moveDelay" data-type="seconds" type="number" inputmode="numeric"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Jeda setelah pindah server (detik)</label><input data-setting="autologin.loadDelay" data-type="seconds" type="number" inputmode="numeric"></div>
+        <div class="field"><label>Jeda acak tambahan (detik)</label><input data-setting="autologin.randomMoveDelay" data-type="seconds" type="number" inputmode="numeric"></div>
+      </div>
+      <details style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;font-weight:700">Pola deteksi prompt &amp; sukses (regex, 1 per baris)</summary>
+        <div class="field"><label>Pola prompt REGISTER</label><textarea data-setting="autologin.registerPromptPatterns" data-type="lines" rows="6" spellcheck="false"></textarea></div>
+        <div class="field"><label>Pola prompt LOGIN</label><textarea data-setting="autologin.loginPromptPatterns" data-type="lines" rows="5" spellcheck="false"></textarea></div>
+        <div class="field"><label>Pola SUKSES auth</label><textarea data-setting="autologin.successPatterns" data-type="lines" rows="8" spellcheck="false"></textarea></div>
+      </details>
+    </div>
+
+    <div class="config-card">
+      <div class="hero-row"><h3 style="margin:0">🪝 Discord Webhook</h3><input class="switch" type="checkbox" data-setting="webhook.enabled" data-type="bool"></div>
+      <div class="field"><label>Warna embed default (angka)</label><input data-setting="webhook.defaultColor" data-type="number" type="number" inputmode="numeric"><div class="hint">3447003 = hijau. URL webhook diisi di bagian Umum.</div></div>
+    </div>
+  </div>
+  <button class="btn primary" style="width:100%;padding:14px;font-size:13px" onclick="saveGlobalSettings()">💾 Simpan Semua Konfigurasi</button>
+  <div class="notice">Cara berlaku: perubahan sakelar fitur global langsung dibaca engine. Perubahan nilai config (jarak, slot, timeout, pola regex, dll) disimpan ke file config engine dan dipakai pada start fitur/koneksi berikutnya — restart bot dari Dashboard/Console untuk menerapkan ke sesi yang sedang berjalan.</div>
+</section>
+</main>
+
+<nav class="nav"><div class="nav-inner">
+  <button class="active" data-page="dashboard" onclick="showPage('dashboard',this)"><span>⌂</span>Home</button>
+  <button data-page="bots" onclick="showPage('bots',this)"><span>♟</span>Bots</button>
+  <button data-page="features" onclick="showPage('features',this)"><span>▦</span>Fitur</button>
+  <button data-page="console" onclick="showPage('console',this)"><span>▤</span>Console</button>
+  <button data-page="config" onclick="showPage('config',this)"><span>⚙</span>Config</button>
+</div></nav>
+<div id="toast" class="toast"></div>
+
+<script>
+const API='http://127.0.0.1:3210';
+let botsCache=[];
+let settingsCache=null;
+let logSeq=0;
+let logsMemory=[]; // {seq,time,level,message}
+let toastTimer=null;
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600)}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function api(path,opts={}){
+  const r=await fetch(API+path,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})},cache:'no-store'});
+  let d={}; try{d=await r.json()}catch(_){}
+  if(!r.ok||d.ok===false){const e=new Error(d.error||('HTTP '+r.status));e.status=r.status;e.data=d;throw e}
+  return d;
+}
+const ACTIVE=['RESOLVING','CONNECTING','LOGGED_IN','AUTHENTICATING','CONNECTED','RECONNECTING'];
+function statusTag(status){
+  if(status==='CONNECTED')return '<span class="tag green">CONNECTED</span>';
+  if(status==='LOGGED_IN'||status==='AUTHENTICATING')return '<span class="tag blue">'+esc(status)+'</span>';
+  if(ACTIVE.includes(status))return '<span class="tag">'+esc(status)+'</span>';
+  if(status==='ERROR'||status==='KICKED')return '<span class="tag red">'+esc(status)+'</span>';
+  if(status==='DISCONNECTED')return '<span class="tag grey">DISCONNECTED</span>';
+  return '<span class="tag grey">READY</span>';
+}
+function featureChips(f){
+  f=f||{};
+  const chip=(on,label)=>'<span class="chip'+(on?' on':'')+'">'+(on?'● ':'○ ')+label+'</span>';
+  return '<div class="feat-chips">'+chip(f.attack,'⚔ Attack')+chip(f.autobuy,'🛒 AutoBuy')+chip(f.fishing,'🎣 Fishing')+chip(f.macro,'⛺ Macro')+'</div>';
+}
+function botCard(b,showDelete){
+  const active=ACTIVE.includes(b.status);
+  const last=b.lastMessage||b.message||(b.online?('HP '+(b.health??'—')+' · Posisi '+(b.position?b.position.x+','+b.position.y+','+b.position.z:'—')):'Menunggu koneksi');
+  return '<div class="bot"><div class="bot-top"><div><div class="bot-name">'+esc(b.username)+'</div>'
+    +'<div class="server">'+esc(b.host)+':'+esc(b.port)+(b.autoSrv?' · SRV otomatis':' · port manual')+'</div>'
+    +'<div class="server">'+esc(last)+'</div></div>'+statusTag(b.status)+'</div>'
+    +featureChips(b.features)
+    +'<div class="bot-actions">'
+    +(active
+      ?'<button class="btn danger" onclick="disconnectBot(\''+esc(b.id)+'\')">■ Disconnect</button>'
+      :'<button class="btn primary" onclick="connectBot(\''+esc(b.id)+'\')">▶ Connect</button>')
+    +'<button class="btn" onclick="editBot(\''+esc(b.id)+'\')">Edit</button>'
+    +'<button class="btn" onclick="goToConsoleFor(\''+esc(b.username)+'\')">Console</button>'
+    +(showDelete?'<button class="btn stop" onclick="deleteBot(\''+esc(b.id)+'\')">Hapus</button>':'')
+    +'</div></div>';
+}
+function showPage(id,el){
+  const page=document.getElementById(id);
+  if(!page){toast('Halaman tidak ditemukan: '+id);return}
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  page.classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  const b=el||document.querySelector('.nav button[data-page="'+id+'"]');
+  if(b)b.classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='features'){renderFeatures()}
+  if(id==='config'){loadSettingsForm(false)}
+  if(id==='console'){scrollConsoleToBottom()}
+}
+function goToConsoleFor(username){
+  const sel=document.getElementById('consoleBotFilter');
+  if(sel)sel.value=username||'';
+  showPage('console');
+  applyLogFilter();
+}
+
+/* ---------- Bots ---------- */
+async function loadBots(){
+  try{
+    const d=await api('/bots');
+    botsCache=d.bots||[];
+    document.getElementById('botList').innerHTML=botsCache.length
+      ? botsCache.map(b=>botCard(b,true)).join('')
+      : '<div class="empty">Belum ada profil bot.<br>Tekan “＋ Tambah Bot” untuk membuat profil pertama.</div>';
+    document.getElementById('dashboardBotList').innerHTML=botsCache.length
+      ? botsCache.map(b=>botCard(b,false)).join('')
+      : '<div class="empty">Belum ada bot terdaftar.<br><button class="btn primary" style="margin-top:10px" onclick="openBotEditor()">＋ Tambah Bot</button></div>';
+    const online=botsCache.filter(b=>b.online).length;
+    const el=document.getElementById('botsOnlineStat'); if(el)el.textContent=online+'/'+botsCache.length;
+    // Dropdown console & chat
+    const opts='<option value="">Semua bot</option>'+botsCache.map(b=>'<option value="'+esc(b.username)+'">'+esc(b.username)+'</option>').join('');
+    const filterSel=document.getElementById('consoleBotFilter');
+    if(filterSel){const cur=filterSel.value;filterSel.innerHTML=opts;filterSel.value=botsCache.some(b=>b.username===cur)?cur:''}
+    const chatSel=document.getElementById('chatBotSelect');
+    if(chatSel){const cur=chatSel.value;chatSel.innerHTML=botsCache.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.username)+(b.online?'':' (offline)')+'</option>').join('');if(botsCache.some(b=>b.id===cur))chatSel.value=cur}
+    renderFeaturesIfVisible();
+  }catch(e){/* runtime belum siap: poll berikutnya mencoba lagi */}
+}
+async function connectBot(id){
+  try{const d=await api('/connect/'+encodeURIComponent(id),{method:'POST'});toast(d.message||'Permintaan koneksi dikirim');loadBots()}
+  catch(e){toast('Connect gagal: '+e.message);loadBots()}
+}
+async function disconnectBot(id){
+  try{await api('/disconnect/'+encodeURIComponent(id),{method:'POST'});toast('Bot dihentikan (auto reconnect mati)');loadBots()}
+  catch(e){toast(e.message)}
+}
+async function startAllBots(){
+  if(!botsCache.length){toast('Belum ada profil bot');return}
+  try{const d=await api('/connect-all',{method:'POST'});toast('Start semua bot… ('+((d.results||[]).filter(r=>!r.already).length)+' koneksi baru)');loadBots()}
+  catch(e){toast('Gagal start semua: '+e.message)}
+}
+async function stopAllBots(){
+  try{const d=await api('/disconnect-all',{method:'POST'});toast('Semua bot dihentikan ('+(d.stopped||0)+' sesi)');loadBots()}
+  catch(e){toast(e.message)}
+}
+async function deleteBot(id){
+  const b=botsCache.find(x=>x.id===id);
+  if(!confirm('Hapus profil bot '+(b?b.username:'')+'? Bot yang sedang jalan akan dihentikan.'))return;
+  try{await api('/bots/'+encodeURIComponent(id),{method:'DELETE'});toast('Profil dihapus');loadBots()}
+  catch(e){toast(e.message)}
+}
+
+/* ---------- Bot Editor ---------- */
+function onVersionSelChange(){
+  const sel=document.getElementById('botVersionSel');
+  document.getElementById('botVersionCustomWrap').style.display=sel.value==='custom'?'block':'none';
+  if(sel.value!=='custom'&&sel.value!=='auto')document.getElementById('botVersionCustom').value=sel.value;
+}
+function setVersionField(value){
+  const sel=document.getElementById('botVersionSel');
+  const custom=document.getElementById('botVersionCustom');
+  const known=[...sel.options].map(o=>o.value);
+  if(!value||value==='auto'||value===false){sel.value='auto';custom.value=''}
+  else if(known.includes(String(value))&&value!=='custom'){sel.value=String(value);custom.value=String(value)}
+  else{sel.value='custom';custom.value=String(value)}
+  onVersionSelChange();
+}
+function getVersionField(){
+  const sel=document.getElementById('botVersionSel').value;
+  if(sel==='auto')return '';
+  if(sel==='custom')return document.getElementById('botVersionCustom').value.trim();
+  return sel;
+}
+function togglePwVisibility(){
+  const show=document.getElementById('botShowPw').checked;
+  document.getElementById('botPassword').type=show?'text':'password';
+  document.getElementById('botRegisterPassword').type=show?'text':'password';
+}
+function openBotEditor(){
+  document.getElementById('editorTitle').textContent='Tambah Bot';
+  document.getElementById('botId').value='';
+  ['botUsername','botHost','botTarget','botPassword','botRegisterPassword','botRegisterCommand','botLoginCommand'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('botPort').value='25565';
+  document.getElementById('botAutoSrv').checked=true;
+  document.getElementById('botAuth').value=(settingsCache&&settingsCache.app&&settingsCache.app.auth)||'offline';
+  document.getElementById('botPasswordHint').textContent='Password dipakai untuk /login dan (bila kosong) /register.';
+  setVersionField('');
+  showPage('bot-editor');
+  setTimeout(()=>document.getElementById('botUsername').focus(),350);
+}
+async function editBot(id){
+  try{
+    const d=await api('/bots'); const b=(d.bots||[]).find(x=>x.id===id); if(!b)return;
+    document.getElementById('editorTitle').textContent='Edit Bot — '+b.username;
+    document.getElementById('botId').value=b.id;
+    document.getElementById('botUsername').value=b.username||'';
+    document.getElementById('botHost').value=b.host||'';
+    document.getElementById('botPort').value=b.port||25565;
+    document.getElementById('botAutoSrv').checked=b.autoSrv!==false;
+    document.getElementById('botTarget').value=b.targetServer||'';
+    document.getElementById('botAuth').value=b.auth||'offline';
+    document.getElementById('botPassword').value='';
+    document.getElementById('botRegisterPassword').value='';
+    document.getElementById('botRegisterCommand').value=b.registerCommand||'';
+    document.getElementById('botLoginCommand').value=b.loginCommand||'';
+    document.getElementById('botPasswordHint').textContent='Kosongkan untuk mempertahankan password lama.'+(b.hasPassword?' (password tersimpan)':' (belum ada password)');
+    setVersionField(b.minecraftVersion);
+    showPage('bot-editor');
+    setTimeout(()=>document.getElementById('botUsername').focus(),350);
+  }catch(e){toast(e.message)}
+}
+async function saveBot(){
+  const b={
+    id:document.getElementById('botId').value||undefined,
+    username:document.getElementById('botUsername').value.trim(),
+    host:document.getElementById('botHost').value.trim(),
+    port:Number(document.getElementById('botPort').value||25565),
+    autoSrv:document.getElementById('botAutoSrv').checked,
+    targetServer:document.getElementById('botTarget').value.trim(),
+    auth:document.getElementById('botAuth').value,
+    minecraftVersion:getVersionField(),
+    password:document.getElementById('botPassword').value,
+    registerPassword:document.getElementById('botRegisterPassword').value,
+    registerCommand:document.getElementById('botRegisterCommand').value.trim(),
+    loginCommand:document.getElementById('botLoginCommand').value.trim()
+  };
+  if(!b.username||!b.host){toast('Username dan alamat server wajib diisi');return}
+  if(!Number.isInteger(b.port)||b.port<1||b.port>65535){toast('Port harus 1–65535');return}
+  try{await api('/bots',{method:'POST',body:JSON.stringify(b)});toast('Profil bot tersimpan');await loadBots();showPage('bots')}
+  catch(e){toast('Gagal menyimpan: '+e.message)}
+}
+function formHostPort(){
+  return {host:document.getElementById('botHost').value.trim(),port:Number(document.getElementById('botPort').value||25565),autoSrv:document.getElementById('botAutoSrv').checked};
+}
+async function testInternet(){
+  const el=document.getElementById('testResult');el.textContent='Menguji akses internet dari perangkat…';
+  try{const d=await api('/test-internet');el.textContent='Internet OK · '+d.latencyMs+' ms · '+d.message}
+  catch(e){el.textContent='Internet gagal: '+e.message}
+}
+async function testMinecraft(){
+  const {host,port,autoSrv}=formHostPort();const el=document.getElementById('testResult');
+  if(!host){toast('Isi alamat server terlebih dahulu');return}
+  el.textContent='Mencari DNS SRV lalu menguji '+host+'…';
+  try{
+    const d=await api('/test-minecraft',{method:'POST',body:JSON.stringify({host,port,autoSrv})});
+    el.textContent='TCP BERHASIL · '+d.tcp.latencyMs+' ms\nTujuan: '+d.resolved.host+':'+d.resolved.port+' ('+d.resolved.source+')\nIPv4: '+((d.resolved.addresses.ipv4||[]).join(', ')||'—')+'\nIPv6: '+((d.resolved.addresses.ipv6||[]).join(', ')||'—')+(d.defaultPort?'\nPort default 25565: '+(d.defaultPort.ok?'TERBUKA':'DITOLAK'):'')+(d.anomaly?'\nAnomali: port default gagal, port SRV yang dipakai.':'');
+  }catch(e){el.textContent='TCP GAGAL · '+e.message}
+}
+async function detectMinecraftVersionUI(){
+  const {host,port,autoSrv}=formHostPort();const el=document.getElementById('testResult');
+  if(!host){toast('Isi alamat server terlebih dahulu');return}
+  el.textContent='Mendeteksi versi Minecraft melalui Server List Ping…';
+  try{
+    const d=await api('/detect-minecraft',{method:'POST',body:JSON.stringify({host,port,autoSrv})});
+    const v=d.server||{};
+    el.textContent='VERSI TERDETEKSI · '+(v.name||'Tidak diketahui')+'\nProtocol: '+(v.protocol??'—')+'\nLatency: '+(v.latencyMs??'—')+' ms\nPemain: '+(v.playersOnline??'?')+'/'+(v.playersMax??'?')+'\nEndpoint: '+d.resolved.host+':'+d.resolved.port+' ('+d.resolved.source+')\nMode koneksi: versi profil / deteksi otomatis Mineflayer.';
+  }catch(e){el.textContent='DETEKSI VERSI GAGAL · '+e.message+'\nKoneksi masih dapat dicoba; Mineflayer akan melakukan deteksi versi saat Connect bila versi diisi “Otomatis”.'}
+}
+
+/* ---------- Fitur ---------- */
+const FEATURE_DEFS=[
+  {key:'attack',icon:'⚔',label:'Auto Attack',desc:'Menyerang mob hostile di depan bot, posisi tetap.'},
+  {key:'autobuy',icon:'🛒',label:'Auto Buy',desc:'Beli Iron Golem Spawner dari shop tiap interval (termasuk Auto Storage).'},
+  {key:'fishing',icon:'🎣',label:'Auto Fishing',desc:'Memancing dengan Magic Fishing Rod + Fish Pellet.'},
+  {key:'macro',icon:'⛺',label:'Macro',desc:'Quantum Storage: klik slot lalu /sell all berulang.'}
+];
+async function ensureSettings(){
+  if(settingsCache)return settingsCache;
+  try{const d=await api('/settings');settingsCache=d.settings;return settingsCache}catch(_){return null}
+}
+function renderFeaturesIfVisible(){
+  const p=document.getElementById('features');
+  if(p&&p.classList.contains('active'))renderFeatures();
+}
+async function renderFeatures(){
+  const wrap=document.getElementById('featureCards');
+  if(!wrap)return;
+  const s=await ensureSettings();
+  const st=document.getElementById('storageToggle');
+  if(st&&s)st.checked=Boolean(s.storage&&s.storage.enabled);
+  if(!botsCache.length){wrap.innerHTML='<div class="empty">Belum ada profil bot. Tambah bot dulu lewat menu Bots.</div>';return}
+  wrap.innerHTML=botsCache.map(b=>{
+    const f=b.features||{};
+    const rows=FEATURE_DEFS.map(fd=>{
+      const on=Boolean(f[fd.key]);
+      const statusText=b.online?(on?'BERJALAN':'BERHENTI'):(on?'PRESET RECOVERY':'MATI');
+      return '<div class="switchrow"><div class="lab" style="display:flex;gap:10px;align-items:flex-start"><div class="feature-icon">'+fd.icon+'</div><div><b>'+fd.label+'</b><small>'+fd.desc+'<br>Status: <span style="color:'+(on?'var(--green)':'var(--muted)')+'">'+statusText+'</span></small></div></div>'
+        +'<input class="switch" type="checkbox" '+(on?'checked':'')+' onchange="toggleFeature(\''+esc(b.id)+'\',\''+fd.key+'\',this)"></div>';
+    }).join('');
+    return '<div class="config-card"><div class="hero-row"><h3 style="margin:0">'+esc(b.username)+'</h3>'+statusTag(b.status)+'</div>'
+      +'<div class="server" style="margin-bottom:4px">'+esc(b.host)+':'+esc(b.port)+(b.online?'':' — sakelar berlaku sebagai preset recovery')+'</div>'+rows+'</div>';
+  }).join('');
+}
+async function toggleFeature(botId,feature,control){
+  const enabled=control.checked;
+  try{
+    const d=await api('/features',{method:'POST',body:JSON.stringify({id:botId,feature,enabled})});
+    const def=FEATURE_DEFS.find(x=>x.key===feature);
+    toast((def?def.label:feature)+' '+(enabled?'diaktifkan':'dimatikan')+(d.online?'':' (preset — aktif setelah Connect)'));
+    setTimeout(loadBots,500);
+  }catch(e){
+    control.checked=!enabled;
+    toast(e.message);
+  }
+}
+async function toggleStorage(control){
+  const s=await ensureSettings();
+  if(!s){control.checked=!control.checked;toast('Runtime belum siap');return}
+  const next=JSON.parse(JSON.stringify(s));
+  next.storage.enabled=control.checked;
+  try{
+    const d=await api('/settings',{method:'POST',body:JSON.stringify({settings:next})});
+    settingsCache=d.settings;
+    toast('Auto Storage '+(control.checked?'diaktifkan':'dimatikan'));
+  }catch(e){control.checked=!control.checked;toast(e.message)}
+}
+
+/* ---------- Console & Logs ---------- */
+function logLineClass(level){
+  if(level==='error')return 'lvl-error';
+  if(level==='warn')return 'lvl-warn';
+  return 'lvl-info';
+}
+function logMatchesFilter(entry){
+  const f=document.getElementById('consoleBotFilter');
+  const user=f?f.value:'';
+  if(!user)return true;
+  return entry.message.includes('['+user+']')||entry.message.includes(user);
+}
+function appendLogToDom(entry){
+  if(!logMatchesFilter(entry))return;
+  const box=document.getElementById('consoleLog');
+  if(!box)return;
+  const div=document.createElement('div');
+  div.className='logline '+logLineClass(entry.level);
+  const clock=(entry.time||'').slice(11,19);
+  const isCmd=entry.message.startsWith('[CONSOLE] >');
+  div.innerHTML='<span class="lt">'+esc(clock)+'</span> '+(isCmd?'<span class="cmd">'+esc(entry.message)+'</span>':esc(entry.message));
+  box.appendChild(div);
+  while(box.children.length>900)box.removeChild(box.firstChild);
+  const auto=document.getElementById('chkAutoscroll');
+  if(auto&&auto.checked)box.scrollTop=box.scrollHeight;
+}
+function applyLogFilter(){
+  const box=document.getElementById('consoleLog');
+  if(!box)return;
+  box.innerHTML='';
+  for(const e of logsMemory)appendLogToDom(e);
+  scrollConsoleToBottom();
+}
+function scrollConsoleToBottom(){
+  const box=document.getElementById('consoleLog');
+  if(box){box.scrollTop=box.scrollHeight}
+}
+function clearLogView(){
+  const box=document.getElementById('consoleLog');
+  if(box)box.innerHTML='';
+  toast('Tampilan log dibersihkan (buffer server tetap berjalan)');
+}
+function copyLogs(){
+  const text=logsMemory.map(e=>(e.time||'').slice(11,19)+' ['+(e.level||'info').toUpperCase()+'] '+e.message).join('\n');
+  const done=()=>toast('Log disalin ('+logsMemory.length+' baris)');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>{fallbackCopy(text);done()});
+  }else{fallbackCopy(text);done()}
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy')}catch(_){}
+  document.body.removeChild(ta);
+}
+async function fetchLogs(){
+  try{
+    const d=await api('/console/logs?since='+logSeq+'&limit=500');
+    const logs=d.logs||[];
+    for(const e of logs){
+      logsMemory.push(e);
+      appendLogToDom(e);
+    }
+    if(logsMemory.length>900)logsMemory=logsMemory.slice(-900);
+    logSeq=d.nextSeq||logSeq;
+    renderActivity();
+  }catch(_){/* runtime belum siap */}
+}
+function renderActivity(){
+  const el=document.getElementById('activityList');
+  if(!el||!logsMemory.length)return;
+  const last=[...logsMemory].slice(-6).reverse();
+  el.innerHTML=last.map(e=>{
+    const cls=e.level==='error'?'err':(e.level==='warn'?'warn':'ok');
+    return '<div class="log"><span class="time">'+esc((e.time||'').slice(11,16))+'</span><span class="'+cls+'">'+esc(e.message.slice(0,220))+'</span></div>';
+  }).join('');
+}
+async function sendConsoleCommandText(text){
+  const cmd=(text||'').trim();
+  if(!cmd)return;
+  try{
+    const d=await api('/console/command',{method:'POST',body:JSON.stringify({command:cmd})});
+    for(const line of (d.output||[])){
+      // Baris output juga masuk buffer log server; tampilkan segera tanpa menunggu polling.
+    }
+    setTimeout(()=>{fetchLogs();loadBots()},350);
+  }catch(e){toast('Console gagal: '+e.message)}
+}
+function sendConsoleCommand(){
+  const input=document.getElementById('consoleInput');
+  const text=input.value;
+  if(!text.trim())return;
+  input.value='';
+  if(text.trim().toLowerCase()==='clear'){clearLogView();return}
+  sendConsoleCommandText(text);
+}
+function runQuick(cmd){sendConsoleCommandText(cmd)}
+async function sendQuickChat(){
+  const sel=document.getElementById('chatBotSelect');
+  const input=document.getElementById('chatInput');
+  const message=input.value.trim();
+  if(!sel||!sel.value){toast('Tambah/pilih bot dulu');return}
+  if(!message)return;
+  try{
+    await api('/chat',{method:'POST',body:JSON.stringify({id:sel.value,message})});
+    toast('Chat terkirim');
+    input.value='';
+    setTimeout(fetchLogs,300);
+  }catch(e){toast(e.message)}
+}
+
+/* ---------- Config ---------- */
+function getPath(obj,path){return path.split('.').reduce((a,k)=>(a==null?a:a[k]),obj)}
+function setPath(obj,path,value){
+  const keys=path.split('.');let cur=obj;
+  for(let i=0;i<keys.length-1;i++){if(typeof cur[keys[i]]!=='object'||cur[keys[i]]===null)cur[keys[i]]={};cur=cur[keys[i]]}
+  cur[keys[keys.length-1]]=value;
+}
+function formValueFor(el,value){
+  const type=el.getAttribute('data-type');
+  if(type==='bool')return Boolean(value);
+  if(type==='seconds'||type==='minutes')return value==null?'':(Number(value)/(type==='seconds'?1000:60000));
+  if(type==='csv')return Array.isArray(value)?value.join(', '):String(value??'');
+  if(type==='lines')return Array.isArray(value)?value.join('\n'):String(value??'');
+  if(type==='mcversion')return (value===false||value==null||value==='')?'auto':String(value);
+  return value==null?'':value;
+}
+async function loadSettingsForm(force){
+  try{
+    const d=await api('/settings');
+    settingsCache=d.settings;
+    document.querySelectorAll('#configForm [data-setting]').forEach(el=>{
+      const value=formValueFor(el,getPath(settingsCache,el.getAttribute('data-setting')));
+      if(el.type==='checkbox')el.checked=Boolean(value);
+      else el.value=value;
+    });
+    const st=document.getElementById('storageToggle');
+    if(st)st.checked=Boolean(settingsCache.storage&&settingsCache.storage.enabled);
+    if(force)toast('Konfigurasi dimuat ulang dari runtime');
+  }catch(e){if(force)toast('Gagal memuat config: '+e.message)}
+}
+function collectSettingsFromForm(){
+  const out=settingsCache?JSON.parse(JSON.stringify(settingsCache)):{};
+  document.querySelectorAll('#configForm [data-setting]').forEach(el=>{
+    const path=el.getAttribute('data-setting');
+    const type=el.getAttribute('data-type');
+    let value;
+    if(type==='bool')value=el.checked;
+    else if(type==='bool01')value=el.value==='1';
+    else if(type==='seconds'){const n=Number(el.value);value=Number.isFinite(n)?Math.round(n*1000):getPath(out,path)}
+    else if(type==='minutes'){const n=Number(el.value);value=Number.isFinite(n)?Math.round(n*60000):getPath(out,path)}
+    else if(type==='number'){const n=Number(el.value);value=Number.isFinite(n)?n:getPath(out,path)}
+    else if(type==='csv')value=el.value.split(',').map(s=>s.trim()).filter(Boolean);
+    else if(type==='lines')value=el.value.split('\n').map(s=>s.trim()).filter(Boolean);
+    else if(type==='mcversion'){const v=el.value.trim();value=(v===''||v.toLowerCase()==='auto')?false:v}
+    else value=el.value;
+    setPath(out,path,value);
+  });
+  return out;
+}
+async function saveGlobalSettings(){
+  const settings=collectSettingsFromForm();
+  try{
+    const d=await api('/settings',{method:'POST',body:JSON.stringify({settings})});
+    settingsCache=d.settings;
+    toast(d.message||'Konfigurasi tersimpan');
+    loadBots();
+  }catch(e){toast('Gagal menyimpan config: '+e.message)}
+}
+async function resetGlobalSettings(){
+  if(!confirm('Kembalikan SEMUA konfigurasi ke default BotDUTA v2.13.0? Profil bot tidak ikut terhapus.'))return;
+  try{
+    const d=await api('/settings/reset',{method:'POST',body:JSON.stringify({})});
+    settingsCache=d.settings;
+    await loadSettingsForm(false);
+    toast('Konfigurasi dikembalikan ke default');
+  }catch(e){toast(e.message)}
+}
+
+/* ---------- Runtime ---------- */
+async function checkRuntime(){
+  try{
+    const d=await api('/health');
+    const ready=Boolean(d.runtimeReady);
+    const pill=document.getElementById('runtimePill');
+    const msg=document.getElementById('runtimeMessage');
+    document.getElementById('nodeVersion').textContent=d.node||'—';
+    document.getElementById('mineflayerVersion').textContent=d.mineflayerVersion||(d.mineflayerLoaded?'LOADED':'ERROR');
+    if(ready){
+      pill.textContent='RUNTIME AKTIF';pill.className='pill on';
+      msg.textContent='Node.js lokal aktif (Mineflayer + data Minecraft 26.3 terverifikasi). Semua fitur BotDUTA v2.13.0 tersedia dari halaman Fitur & Console.';
+    }else{
+      pill.textContent='RUNTIME BELUM SIAP';pill.className='pill err';
+      const problems=(d.runtimeProblems||[]).slice(0,2).join(' · ');
+      msg.textContent='Runtime API menjawab, tetapi verifikasi 26.3 belum lolos'+(problems?' — '+problems:'')+'. Connect bot akan ditolak sampai build CI selesai dengan benar (lihat README).';
+    }
+  }catch(e){
+    const pill=document.getElementById('runtimePill');
+    if(pill){pill.textContent='MENUNGGU RUNTIME';pill.className='pill'}
+    const msg=document.getElementById('runtimeMessage');
+    if(msg)msg.textContent='Menunggu runtime lokal… ('+e.message+')';
+  }
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  checkRuntime();
+  loadBots();
+  fetchLogs();
+  ensureSettings();
+  setInterval(checkRuntime,10000);
+  setInterval(loadBots,5000);
+  setInterval(fetchLogs,2000);
+});
+</script>
+</body>
+</html>

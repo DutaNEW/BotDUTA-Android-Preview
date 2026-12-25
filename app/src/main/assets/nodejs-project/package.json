@@ -1,0 +1,20 @@
+{
+  "name": "botduta-android-runtime",
+  "version": "0.4.0",
+  "private": true,
+  "main": "main.js",
+  "description": "BotDUTA Android runtime with pinned Node.js Mobile 24 and Minecraft 26.3 dependencies",
+  "dependencies": {
+    "mineflayer": "github:suisarbre/mineflayer#ad4af12611fd55309bb387b2b416212bffb0eddf",
+    "vec3": "0.1.10"
+  },
+  "overrides": {
+    "minecraft-protocol": "github:suisarbre/node-minecraft-protocol#3473413d32ee09af55aa77579000391be3bb9753",
+    "prismarine-chunk": "github:suisarbre/prismarine-chunk#a96fd7050163b5ae3cbce240deab453a03cd3bc2",
+    "prismarine-physics": "github:PrismarineJS/prismarine-physics#1667e81126f6bc372510b8a60d429948c7cdfe4e"
+  },
+  "scripts": {
+    "check:mc263": "node scripts/check-mc263.js",
+    "verify:pins": "node scripts/verify-lock.js"
+  }
+}
