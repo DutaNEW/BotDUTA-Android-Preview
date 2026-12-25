@@ -93,7 +93,14 @@ jobs:
           set -euo pipefail
           curl -fsSL https://api.github.com/repos/fogtape/nodejs-mobile/releases/tags/v24.22.1-0 -o release.json
           test "$(jq -r '.tag_name' release.json)" = 'v24.22.1-0' || { echo 'Unexpected Node.js Mobile release tag'; exit 1; }
-          ASSET_URL="$(jq -r '.assets[] | select(.name | test("nodejs-mobile-android-24\.22\.1-0\.zip$"; "i")) | .browser_download_url' release.json | head -n 1)"
+          # Regex jq harus memakai \\. (backslash ganda): di dalam string jq,
+          # "\." bukan escape yang valid dan jq 1.7 menolaknya
+          # ("Invalid escape ... while parsing"). Fallback contains() dipakai
+          # bila pola regex tidak menemukan aset apa pun.
+          ASSET_URL="$(jq -r '.assets[] | select(.name | test("nodejs-mobile-android-24\\.22\\.1-0\\.zip$"; "i")) | .browser_download_url' release.json | head -n 1)"
+          if [ -z "$ASSET_URL" ]; then
+            ASSET_URL="$(jq -r '.assets[] | select(.name | contains("nodejs-mobile-android-24.22.1-0.zip")) | .browser_download_url' release.json | head -n 1)"
+          fi
           test -n "$ASSET_URL" || { echo 'Android runtime ZIP not found in release assets'; exit 1; }
           echo "Downloading Node.js Mobile 24.22.1-0: $ASSET_URL"
           curl -fL "$ASSET_URL" -o nodejs-mobile-android.zip
