@@ -1,0 +1,24 @@
+# Build Android
+.gradle/
+**/build/
+local.properties
+*.apk
+*.aab
+
+# Runtime Node yang diunduh/dihasilkan CI (jangan di-commit)
+app/src/main/jniLibs/
+app/src/main/cpp/libnode/
+app/src/main/assets/nodejs-project/node_modules/
+app/src/main/assets/nodejs-project/package-lock.json
+app/src/main/assets/nodejs-project/runtime-pins.json
+app/src/main/assets/nodejs-project/runtime-build-info.json
+
+# Data runtime lokal (password bot, settings, log, state resume)
+app/src/main/assets/nodejs-project/botduta/data/
+app/src/main/assets/nodejs-project/botduta-bots.json
+app/src/main/assets/nodejs-project/botduta-settings.json
+app/src/main/assets/nodejs-project/botduta-console.log
+
+# Rahasia: JANGAN PERNAH commit file berisi password/webhook asli
+bots.js
+!app/src/main/assets/nodejs-project/botduta/bots.js
