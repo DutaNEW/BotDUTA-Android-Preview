@@ -1,0 +1,259 @@
+name: Build BotDUTA Android 0.4.0 (Full Features)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**/*.kt'
+      - '**/*.kts'
+      - '**/*.cpp'
+      - '**/*.txt'
+      - '**/*.xml'
+      - '**/*.html'
+      - '**/nodejs-project/**'
+      - '**/build-apk.yml'
+      - '**/package.json'
+      - '**/package-lock.json'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          # Fetch the branch itself instead of the event SHA. The current
+          # workflow event is supplying a 64-character SHA that the remote
+          # cannot resolve as a commit.
+          ref: refs/heads/main
+
+      - name: Locate Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_GRADLE="$(find . -type f -path '*/app/build.gradle.kts' -print -quit)"
+          test -n "$APP_GRADLE" || { echo 'app/build.gradle.kts not found'; exit 1; }
+          PROJECT_DIR="$(dirname "$(dirname "$APP_GRADLE")")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project: $PROJECT_DIR"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Node.js for dependency staging
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install CMake and NDK
+        run: sdkmanager "cmake;3.22.1" "ndk;27.2.12479018"
+
+      - name: Download and verify Node.js Mobile Android runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://api.github.com/repos/fogtape/nodejs-mobile/releases/tags/v24.22.1-0 -o release.json
+          test "$(jq -r '.tag_name' release.json)" = 'v24.22.1-0' || { echo 'Unexpected Node.js Mobile release tag'; exit 1; }
+          ASSET_URL="$(jq -r '.assets[] | select(.name | test("nodejs-mobile-android-24\.22\.1-0\.zip$"; "i")) | .browser_download_url' release.json | head -n 1)"
+          test -n "$ASSET_URL" || { echo 'Android runtime ZIP not found in release assets'; exit 1; }
+          echo "Downloading Node.js Mobile 24.22.1-0: $ASSET_URL"
+          curl -fL "$ASSET_URL" -o nodejs-mobile-android.zip
+          CHECKSUM_URL="$(jq -r '.assets[] | select(.name == "SHA256SUMS") | .browser_download_url' release.json | head -n 1)"
+          test -n "$CHECKSUM_URL" || { echo 'SHA256SUMS asset is required; refusing an unverified Node runtime'; exit 1; }
+          curl -fsSL "$CHECKSUM_URL" -o SHA256SUMS
+          grep -E "[ *]nodejs-mobile-android-24\.22\.1-0\.zip$" SHA256SUMS > runtime-checksum.txt
+          test -s runtime-checksum.txt || { echo 'Runtime archive checksum entry not found'; exit 1; }
+          sha256sum -c runtime-checksum.txt
+          mkdir node-mobile
+          unzip -q nodejs-mobile-android.zip -d node-mobile
+          for ABI in arm64-v8a x86_64; do
+            LIBNODE="$(find node-mobile -type f -name libnode.so -path "*/$ABI/*" -print -quit)"
+            if [ -z "$LIBNODE" ]; then
+              echo "$ABI/libnode.so not found. Archive contents:"
+              find node-mobile -maxdepth 7 -type f | head -250
+              exit 1
+            fi
+            JNI_DIR="$PROJECT_DIR/app/src/main/jniLibs/$ABI"
+            mkdir -p "$JNI_DIR"
+            cp "$LIBNODE" "$JNI_DIR/libnode.so"
+            if ! strings "$JNI_DIR/libnode.so" | grep -Fq '24.22.1'; then
+              echo "$ABI libnode.so does not contain the expected Node 24.22.1 marker"
+              exit 1
+            fi
+            if [ "$ABI" = arm64-v8a ]; then
+              readelf -h "$JNI_DIR/libnode.so" | grep -Eq 'Machine:[[:space:]]+AArch64' || { echo 'arm64 libnode.so is not AArch64'; exit 1; }
+            else
+              readelf -h "$JNI_DIR/libnode.so" | grep -Eq 'Machine:[[:space:]]+Advanced Micro Devices X86-64' || { echo 'x86_64 libnode.so is not x86-64'; exit 1; }
+            fi
+          done
+          HEADER="$(find node-mobile -type f -path '*/include/node/node.h' -print -quit)"
+          if [ -z "$HEADER" ]; then
+            echo 'Node headers not found in expected include/node layout. Archive contents:'
+            find node-mobile -type f -name node.h -o -name node_version.h | head -100
+            exit 1
+          fi
+          INCLUDE_DIR="$(dirname "$(dirname "$HEADER")")"
+          CPP_DIR="$PROJECT_DIR/app/src/main/cpp"
+          mkdir -p "$CPP_DIR/libnode/include"
+          cp -R "$INCLUDE_DIR"/. "$CPP_DIR/libnode/include/"
+          echo 'Verifying native runtime files:'
+          ls -lh "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so" "$PROJECT_DIR/app/src/main/jniLibs/x86_64/libnode.so"
+          test -s "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so"
+          readelf -h "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so" | grep -Eq 'Machine:[[:space:]]+AArch64' || { echo 'libnode.so is not an AArch64 Android runtime'; exit 1; }
+          test -s "$CPP_DIR/libnode/include/node/node.h"
+          grep -Eq '#define NODE_MAJOR_VERSION[[:space:]]+24' "$CPP_DIR/libnode/include/node/node_version.h" || { echo 'Downloaded Node headers are not Node 24'; exit 1; }
+          grep -Eq '#define NODE_MINOR_VERSION[[:space:]]+22' "$CPP_DIR/libnode/include/node/node_version.h" || { echo 'Downloaded Node headers are not Node 24.22'; exit 1; }
+          grep -Eq '#define NODE_PATCH_VERSION[[:space:]]+1' "$CPP_DIR/libnode/include/node/node_version.h" || { echo 'Downloaded Node headers are not Node 24.22.1'; exit 1; }
+          echo 'Node header staged at:'
+          ls -lh "$CPP_DIR/libnode/include/node/node.h"
+
+      - name: Resolve and lock Mineflayer runtime dependencies
+        run: npm install --package-lock-only --omit=dev --no-audit --no-fund
+        working-directory: ${{ env.PROJECT_DIR }}/app/src/main/assets/nodejs-project
+
+      - name: Install exact locked Mineflayer runtime dependencies
+        run: npm ci --omit=dev --no-audit --no-fund
+        working-directory: ${{ env.PROJECT_DIR }}/app/src/main/assets/nodejs-project
+
+      - name: Stage pinned Minecraft 26.3 data files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/suisarbre/minecraft-data.git minecraft-data-26.3
+          git -C minecraft-data-26.3 checkout 312f3cada17a7d9e2e1a1834fe26f17296163096
+          test "$(git -C minecraft-data-26.3 rev-parse HEAD)" = '312f3cada17a7d9e2e1a1834fe26f17296163096' || { echo 'Minecraft data source commit mismatch'; exit 1; }
+          DATA_DIR="$PROJECT_DIR/app/src/main/assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data"
+          test -d "$DATA_DIR" || { echo "minecraft-data package data directory missing"; exit 1; }
+          SRC="minecraft-data-26.3/minecraft-data/data"
+          for file in dataPaths.json pc/common/versions.json pc/common/features.json pc/26.1/protocol.json pc/26.1/proto.yml pc/latest/proto.yml; do
+            test -f "$SRC/$file" || { echo "Missing pinned 26.3 data file: $file"; exit 1; }
+            mkdir -p "$DATA_DIR/$(dirname "$file")"
+            cp "$SRC/$file" "$DATA_DIR/$file"
+          done
+          for dir in pc/26.2 pc/26.3; do
+            test -d "$SRC/$dir" || { echo "Missing pinned 26.3 data directory: $dir"; exit 1; }
+            rm -rf "$DATA_DIR/$dir"
+            cp -R "$SRC/$dir" "$DATA_DIR/$dir"
+          done
+          (cd "$DATA_DIR/../.." && node bin/generate_data.js)
+          echo "Pinned Minecraft data staged and generated."
+
+      - name: Verify Minecraft 26.3 dependency compatibility
+        shell: bash
+        run: npm run check:mc263
+        working-directory: ${{ env.PROJECT_DIR }}/app/src/main/assets/nodejs-project
+
+      - name: Verify exact pinned dependency commits and generate runtime fingerprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR/app/src/main/assets/nodejs-project"
+          npm run verify:pins
+          LOCK_SHA="$(sha256sum package-lock.json | awk '{print $1}')"
+          export LOCK_SHA
+          node <<'NODE'
+          const fs = require('fs')
+          const manifest = require('./runtime-manifest.json')
+          const installed = require('./node_modules/.package-lock.json')
+          if (!process.env.LOCK_SHA || process.env.LOCK_SHA.length !== 64) throw new Error('Invalid package-lock SHA256')
+          manifest.lockfileSha256 = process.env.LOCK_SHA
+          const names = ['mineflayer', 'minecraft-protocol', 'prismarine-chunk', 'prismarine-physics']
+          const pins = {}
+          for (const name of names) {
+            const key = `node_modules/${name}`
+            const resolved = installed.packages?.[key]?.resolved
+            if (!resolved || !resolved.includes(manifest.pins[name])) throw new Error(`Installed package pin mismatch: ${name}`)
+            pins[name] = resolved
+          }
+          pins.minecraftDataSourceCommit = manifest.pins['minecraft-data']
+          fs.writeFileSync('runtime-pins.json', JSON.stringify(pins, null, 2) + '\n')
+          fs.writeFileSync('runtime-manifest.json', JSON.stringify(manifest, null, 2) + '\n')
+          NODE
+          test "$(node -p 'require("./runtime-manifest.json").lockfileSha256')" = "$LOCK_SHA"
+          export ARM64_SHA="$(sha256sum "$PROJECT_DIR/app/src/main/jniLibs/arm64-v8a/libnode.so" | awk '{print $1}')"
+          export X64_SHA="$(sha256sum "$PROJECT_DIR/app/src/main/jniLibs/x86_64/libnode.so" | awk '{print $1}')"
+          node -e 'const fs=require("fs");fs.writeFileSync("runtime-build-info.json",JSON.stringify({nodeRuntime:"24.22.1-0",releaseTag:"v24.22.1-0",arm64LibnodeSha256:process.env.ARM64_SHA,x86_64LibnodeSha256:process.env.X64_SHA},null,2)+"\n")'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Verify APK packaging
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libnode.so' || { echo 'APK is missing the arm64 Node runtime'; exit 1; }
+          unzip -l "$APK" | grep -q 'lib/x86_64/libnode.so' || { echo 'APK is missing the x86_64 emulator Node runtime'; exit 1; }
+          unzip -l "$APK" | grep -q 'assets/nodejs-project/main.js' || { echo 'APK is missing the Node project assets'; exit 1; }
+          unzip -l "$APK" | grep -q 'assets/nodejs-project/package.json' || { echo 'APK is missing the Node package manifest'; exit 1; }
+          for item in 'assets/nodejs-project/runtime-manifest.json' 'assets/nodejs-project/package-lock.json' 'assets/nodejs-project/runtime-pins.json' 'assets/nodejs-project/runtime-build-info.json' 'assets/nodejs-project/node_modules/mineflayer/package.json' 'assets/nodejs-project/node_modules/minecraft-protocol/package.json' 'assets/nodejs-project/node_modules/minecraft-data/package.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/dataPaths.json' 'assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data/pc/26.3/protocol.json'; do
+            unzip -l "$APK" | grep -Fq "$item" || { echo "APK is missing required runtime asset: $item"; exit 1; }
+          done
+          MANIFEST_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-manifest.json | jq -r '.lockfileSha256')"
+          APK_LOCK_SHA="$(unzip -p "$APK" assets/nodejs-project/package-lock.json | sha256sum | awk '{print $1}')"
+          test -n "$MANIFEST_SHA" && test "$MANIFEST_SHA" != 'GENERATED_BY_CI'
+          test "$MANIFEST_SHA" = "$APK_LOCK_SHA" || { echo 'APK package-lock SHA256 does not match embedded runtime manifest'; exit 1; }
+          APK_NODE_ELF="$(unzip -p "$APK" lib/arm64-v8a/libnode.so | file -)"
+          echo "$APK_NODE_ELF" | grep -qi 'ARM aarch64' || { echo 'APK libnode.so is not AArch64'; exit 1; }
+          APK_NODE_MARKER="$(unzip -p "$APK" lib/arm64-v8a/libnode.so | strings | grep -F '24.22.1' | head -n 1 || true)"
+          test -n "$APK_NODE_MARKER" || { echo 'APK contains a libnode.so without Node 24.22.1 marker'; exit 1; }
+          APK_ARM64_SHA="$(unzip -p "$APK" lib/arm64-v8a/libnode.so | sha256sum | awk '{print $1}')"
+          APK_X64_SHA="$(unzip -p "$APK" lib/x86_64/libnode.so | sha256sum | awk '{print $1}')"
+          INFO_ARM64_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-build-info.json | jq -r '.arm64LibnodeSha256')"
+          INFO_X64_SHA="$(unzip -p "$APK" assets/nodejs-project/runtime-build-info.json | jq -r '.x86_64LibnodeSha256')"
+          test "$APK_ARM64_SHA" = "$INFO_ARM64_SHA" || { echo 'Embedded ARM64 runtime SHA does not match APK libnode.so'; exit 1; }
+          test "$APK_X64_SHA" = "$INFO_X64_SHA" || { echo 'Embedded x86_64 runtime SHA does not match APK libnode.so'; exit 1; }
+          echo 'APK packaging and runtime fingerprint checks passed.'
+
+      - name: Android emulator runtime smoke (must report Node 24 + Minecraft 26.3)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            set -euo pipefail
+            APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+            adb install -r "$APK"
+            adb reverse tcp:3210 tcp:3210
+            adb shell am force-stop site.serbatools.botduta || true
+            adb shell monkey -p site.serbatools.botduta 1
+            for i in $(seq 1 60); do
+              if curl -fsS http://127.0.0.1:3210/runtime-diagnostics -o runtime-diagnostics.json; then break; fi
+              sleep 2
+            done
+            test -s runtime-diagnostics.json || { adb logcat -d -s BotDUTA:E; echo 'Runtime API did not start on emulator'; exit 1; }
+            cat runtime-diagnostics.json
+            jq -e '.runtimeReady == true and .node == "v24.22.1" and .nodeMobile == "24.22.1-0" and .minecraftData26_3.protocolVersion == 777 and .pinsVerified == true and .lockfileVerified == true' runtime-diagnostics.json
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BotDUTA-Android-0.4.0
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload generated dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: BotDUTA-Android-Dependency-Lock-0.4.0
+          path: ${{ env.PROJECT_DIR }}/app/src/main/assets/nodejs-project/package-lock.json
+          if-no-files-found: error
+          retention-days: 14
