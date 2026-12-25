@@ -8,6 +8,7 @@ const { resumeFeatures } = require('../../core/resume-manager')
 const { sendWebhook } = require('../webhook')
 const { findImportantChat } = require('../chat')
 const { runJoinSequence } = require('../autologin')
+const { componentToText, packetText } = require('../autologin/engine')
 const { stopMacro } = require('../macro/engine')
 const { stopFishing } = require('../fishing/engine')
 const { stopAttack } = require('../attack/engine')
@@ -42,6 +43,31 @@ function startBot(options, startOptions = {}) {
   bot.manualStop = false
   bot._botDutaOptions = options
 
+  // Buffer pesan sebelum spawn: prompt login/register server sering dikirim
+  // saat join, sebelum event 'spawn' Mineflayer. Listener AutoLogin utama
+  // baru dipasang saat spawn, jadi pesan awal ini diputar ulang di sana oleh
+  // engine autologin (bot._botDutaEarlyTexts).
+  bot._botDutaSpawned = false
+  bot._botDutaEarlyTexts = []
+  const bufferEarlyText = (text, source) => {
+    if (bot._botDutaSpawned) return
+    const value = String(text == null ? '' : text).trim()
+    if (value) bot._botDutaEarlyTexts.push({ text: value, source })
+  }
+  bot.on('messagestr', message => bufferEarlyText(message, 'chat-awal'))
+  bot.on('message', jsonMsg => {
+    try { bufferEarlyText(componentToText(jsonMsg), 'chat-awal') } catch (_) {}
+  })
+  if (bot._client) {
+    for (const eventName of ['title', 'set_title_text', 'set_title_subtitle', 'set_action_bar_text']) {
+      bot._client.on(eventName, packet => {
+        if (packet && typeof packet === 'object' && packet.action &&
+            !['title', 'subtitle', 'actionbar'].includes(packet.action)) return
+        try { bufferEarlyText(packetText(packet), 'title-awal') } catch (_) {}
+      })
+    }
+  }
+
   bot.on('connect', () => console.log(`[${bot.username}] Connected to transport.`))
   bot.on('login', async () => {
     state.current = 'ONLINE'
@@ -51,6 +77,7 @@ function startBot(options, startOptions = {}) {
   })
 
   bot.once('spawn', async () => {
+    bot._botDutaSpawned = true
     console.log(`[${bot.username}] Spawn. Posisi mengikuti server.`)
     if (featureConfig.autoLogin) await runJoinSequence(bot, options)
     if (!bot._client || bot._client.ended) return
