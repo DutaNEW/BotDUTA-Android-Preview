@@ -175,20 +175,24 @@ jobs:
           test "$(git -C minecraft-data-26.3 rev-parse HEAD)" = '312f3cada17a7d9e2e1a1834fe26f17296163096' || { echo 'Minecraft data source commit mismatch'; exit 1; }
           DATA_DIR="$PROJECT_DIR/app/src/main/assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data"
           test -d "$DATA_DIR" || { echo "minecraft-data package data directory missing"; exit 1; }
-          # PERBAIKAN: di commit pin ini repo suisarbre/minecraft-data
-          # berstruktur "data/..." di root repo (bukan "minecraft-data/data/...").
-          # Path lama selalu gagal di test -f pertama ("Missing pinned file").
+          # PERBAIKAN (2026-12-25):
+          # 1) Di commit pin ini repo berstruktur "data/..." di root (bukan
+          #    "minecraft-data/data/...").
+          # 2) Overlay sebagian (hanya 26.2/26.3 + beberapa file) RUSAK karena
+          #    registry npm menghapus file lama yang masih dirujuk dataPaths
+          #    pin, mis. pc/1.20.3/windows.json dan bedrock blockStates pada
+          #    minecraft-data@3.120 -> generate_data.js melempar
+          #    "file not found: minecraft-data/data/...".
+          # Karena itu seluruh folder data paket diganti snapshot pin yang
+          # lengkap dan konsisten dengan dataPaths-nya sendiri. Cara ini
+          # terverifikasi lokal: generate OK, 26.3 = protokol 777, versi
+          # lama (26.1/1.21.1/1.20.1/1.18.1) tetap terbaca.
           SRC="minecraft-data-26.3/data"
-          for file in dataPaths.json pc/common/versions.json pc/common/features.json pc/26.1/protocol.json pc/26.1/proto.yml pc/latest/proto.yml; do
-            test -f "$SRC/$file" || { echo "Missing pinned 26.3 data file: $file"; exit 1; }
-            mkdir -p "$DATA_DIR/$(dirname "$file")"
-            cp "$SRC/$file" "$DATA_DIR/$file"
-          done
-          for dir in pc/26.2 pc/26.3; do
-            test -d "$SRC/$dir" || { echo "Missing pinned 26.3 data directory: $dir"; exit 1; }
-            rm -rf "$DATA_DIR/$dir"
-            cp -R "$SRC/$dir" "$DATA_DIR/$dir"
-          done
+          test -f "$SRC/dataPaths.json" || { echo "Missing pinned dataPaths.json at $SRC"; exit 1; }
+          test -f "$SRC/pc/26.3/protocol.json" || { echo "Missing pinned pc/26.3/protocol.json"; exit 1; }
+          test -d "$SRC/pc/26.2" || { echo "Missing pinned pc/26.2 directory"; exit 1; }
+          rm -rf "$DATA_DIR"
+          cp -R "$SRC" "$DATA_DIR"
           (cd "$DATA_DIR/../.." && node bin/generate_data.js)
           echo "Pinned Minecraft data staged and generated."
 
