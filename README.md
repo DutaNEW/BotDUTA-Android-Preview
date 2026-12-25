@@ -88,7 +88,16 @@ Catatan perilaku penting (sama seperti versi desktop):
 Runtime Node.js Mobile + dependensi Mineflayer yang dipin tidak di-commit ke repo;
 workflow `.github/workflows/build-apk.yml` yang sudah termasuk di project ini
 mengunduhnya, memverifikasinya (checksum Node Mobile 24.22.1-0, pin commit
-Mineflayer/Minecraft 26.3), membangun APK, lalu menjalankan smoke test di emulator:
+Mineflayer/Minecraft 26.3), membangun APK, lalu menjalankan smoke test di emulator.
+
+> **Catatan repo SHA-256:** repository `BotDUTA-Android-Preview` memakai object
+> format SHA-256, sehingga `actions/checkout@v4` gagal dengan
+> `fatal: mismatched algorithms: client sha1; server sha256`. Workflow ini
+> **sengaja tidak memakai actions/checkout sama sekali** — source diunduh
+> sebagai ZIP lewat REST API GitHub, yang tidak bergantung algoritma hash repo.
+> Workflow juga memakai `setup-android@v4` (bukan v3) karena v3 meminta paket
+> legacy `tools` yang sudah dihapus Google dari SDK repository
+> (`Failed to find package 'tools'`).
 
 1. Push **isi folder ini** (bukan folder bersarang) ke root repository
    `DutaNEW/BotDUTA-Android-Preview`, sehingga di repo ada `app/`, `build.gradle.kts`,
@@ -98,6 +107,22 @@ Mineflayer/Minecraft 26.3), membangun APK, lalu menjalankan smoke test di emulat
 2. Buka tab **Actions → Build BotDUTA Android 0.4.0 (Full Features) → Run workflow**.
 3. Unduh artefak **`BotDUTA-Android-0.4.0`** (berisi `app-debug.apk`) dan file lockfile-nya.
 4. Install APK di HP, buka aplikasi, tunggu runtime aktif, lalu tambah bot.
+
+### Update: APK baru menimpa aplikasi lama
+
+Mulai build ini, `assembleDebug` ditandatangani dengan file kunci yang sama di
+root repo: `botduta-update.keystore` (alias `botduta`, SHA-256 sertifikat:
+`2D:B9:5F:FB:8E:04:58:19:12:2C:6F:E0:1D:EE:B3:AE:85:15:D7:52:EC:D0:F4:4D:1F:58:8F:DF:0F:4A:35:7E`).
+Karena `applicationId` tetap `site.serbatools.botduta` dan `versionCode` selalu
+naik, build berikutnya bisa langsung diinstall di atas aplikasi lama — data bot
+dan pengaturan tetap ada.
+
+Penting: build lama sebelum kunci tetap ini memakai debug key acak dari
+runner CI, jadi **sekali ini saja** aplikasi lama harus di-uninstall dulu
+sebelum memasang build berkunci tetap. Setelah itu tidak perlu uninstall lagi,
+asal file `botduta-update.keystore` dan passwordnya tidak diganti/dihapus. File `botduta-update.keystore.b64` adalah salinan teks dari kunci yang sama; workflow mengubahnya kembali menjadi file biner sebelum build bila file biner tidak ikut ter-commit.
+Kunci ini hanya untuk update sideload; untuk Play Store nanti buat kunci
+upload terpisah di GitHub Secrets.
 
 Build lokal di Android Studio juga bisa, tetapi langkah staging `libnode.so`,
 header Node, `npm ci`, dan overlay data Minecraft 26.3 (lihat workflow) harus
@@ -121,6 +146,10 @@ WebView UI (assets/index.html)
 - Folder data (`filesDir`) dikirim ke `main.js` lewat argv, jadi profil bot &
   pengaturan **tidak hilang saat update APK**. State recovery (`botduta/data`)
   juga dicadangkan otomatis sebelum ekstraksi ulang runtime.
+- Ekstraksi runtime dari APK digated fingerprint berupa isi
+  `runtime-manifest.json` **ditambah waktu update APK**, sehingga setiap APK
+  baru selalu mengekstrak `nodejs-project` terbaru — kode lama tidak pernah
+  tertahan di folder data hanya karena lockfile tidak berubah.
 - Password profil disimpan dengan mode file `0600` di folder privat aplikasi.
   Tetap saja: uninstall aplikasi menghapus semua data, dan APK yang sudah berisi
   profil jangan dibagikan.
@@ -134,9 +163,10 @@ WebView UI (assets/index.html)
   `spawn`, AutoLogin selesai, status `CONNECTED`, Attack bisa dinyalakan/dimatikan
   secara live, chat & `targetServer` sampai ke server, kick memicu
   `RECONNECTING`, dan Disconnect manual membatalkan reconnect.
-- ⚠️ **Belum** diuji di HP fisik dan belum dibuktikan lolos build GitHub Actions
-  pada versi 0.4.0 ini — smoke test emulator di workflow adalah buktinya.
-  Jangan klaim "pasti bisa" sebelum APK hasil Actions dijalankan di HP target.
+- ✅ Jalur **join + AutoLogin terverifikasi di HP fisik pengguna** terhadap
+  server live (hamauniverse.my.id) melalui alur probe aktif autologin-r6:
+  bot selesai login lalu mengirim perintah pindah server. Build APK tetap
+  lewat GitHub Actions + smoke test emulator di workflow.
 - ⚠️ Stack runtime tetap memakai pin eksperimental Minecraft **26.3**
   (Mineflayer/protokol commit komunitas dari 0.3.x) dengan gate `runtimeReady`.
   Server dengan versi lain tetap bisa dicoba lewat deteksi versi otomatis /
@@ -149,12 +179,51 @@ WebView UI (assets/index.html)
   bila di server-mu ada perbedaan format, sesuaikan lewat halaman Config
   (slot, perintah, pola regex, nama item).
 
+## AutoLogin: probe aktif + deteksi pasif (r6)
+
+Bot tidak lagi hanya menunggu prompt server. Setelah spawn dan buffer pesan
+pra-spawn diputar ulang, bot mengirim probe perintah register **tanpa
+password** (kata perintah diambil dari template profil):
+
+1. Balasan **already registered** → bot mengirim LOGIN.
+2. Balasan **Usage: /register <password> ...** → jumlah placeholder
+   `<...>`/`[...]` pada Usage dihitung, lalu register dikirim dengan
+   password sebanyak itu (plugin AuthMe-style umumnya 2, plugin lain bisa
+   1). Tanpa placeholder, cadangan berurutan: jumlah `{password}` pada
+   template profil → 1 → naik sekali bila server membalas Usage lagi.
+3. Password salah / register ditolak / Usage berulang → bot berhenti dan
+   mencatat alasannya di Console; perintah target server tidak dikirim.
+
+Deteksi pasif (chat/title/actionbar/bossbar/scoreboard/jendela/dialog/dst.)
+tetap berjalan bersamaan: ia menjadi jalur utama bila prompt datang
+duluan, dan cadangan bila probe tidak dibalas. Di protocol 26.3 komponen
+teks dikirim sebagai NBT mentah (`anonymousNbt`); engine meng-unwrap-nya
+menjadi teks biasa sebelum pencocokan pola. Buffer teks pra-spawn bersama
+(`attachEarlyTextBuffer`) dipakai baik jalur Android (`main.js`) maupun
+jalur desktop (`features/bot/index.js`) agar tidak drift.
+
+Baris log penting saat troubleshooting di Console:
+
+- `engine autologin-r6 aktif (... probe maks=...)` — bukti versi engine
+  yang benar-benar berjalan (stamp build).
+- `probe status akun ...` dan `probe: ...` — hasil klasifikasi balasan server.
+- `pesan <saluran>: ...` — teks mentah server selama deteksi.
+- `paket selama deteksi: ...` — jenis packet yang diterima dari server.
+
+Uji regresi engine tanpa server Minecraft (bot tiruan):
+
+```
+cd app/src/main/assets/nodejs-project
+node scripts/test-autologin.js
+```
+
 ## Struktur penting
 
 ```
 app/src/main/assets/index.html          UI aplikasi (semua halaman)
 app/src/main/assets/nodejs-project/
   main.js                               API lokal + penghubung semua engine
+  scripts/test-autologin.js             uji mock AutoLogin (node scripts/test-autologin.js)
   botduta/                              engine BotDUTA v2.13.0 (desktop-compatible)
   package.json                          dependensi runtime yang dipin CI
 app/src/main/java/.../MainActivity.kt       WebView + start service
