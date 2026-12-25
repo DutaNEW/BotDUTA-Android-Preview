@@ -50,6 +50,22 @@ android {
     packaging {
         jniLibs {
             keepDebugSymbols.add("**/libnode.so")
+            // Kompres .so di dalam APK (legacy packaging): file APK yang
+            // diunduh jauh lebih kecil (libnode.so 94MB -> ~37MB terkompres),
+            // library tetap diekstrak otomatis saat install. Ukuran
+            // terinstall di device sama.
+            useLegacyPackaging = true
+        }
+    }
+    // Split per-ABI: libnode.so ~94MB per arsitektur. Tanpa split, satu APK
+    // universal memuat arm64-v8a DAN x86_64 sekaligus (~200MB). Dengan
+    // split, HP arm64 hanya mengunduh APK arm64-v8a; x86_64 tetap dibuat
+    // terpisah khusus untuk emulator smoke test di CI.
+    splits {
+        abi {
+            isEnable = true
+            include("arm64-v8a", "x86_64")
+            isUniversalApk = false
         }
     }
     compileOptions {
