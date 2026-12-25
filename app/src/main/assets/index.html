@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0a0f19">
+<meta name="theme-color" content="#0B120C">
 <title>BotDUTA Android</title>
 <style>
-:root{--bg:#0a0f19;--panel:#111a29;--panel2:#172235;--line:#26364d;--muted:#91a2b9;--text:#edf4ff;--blue:#62a7ff;--green:#42d69a;--amber:#f6bd60;--red:#ff7185}
+:root{--bg:#0B120C;--panel:#121E12;--panel2:#1B2C1C;--line:#2E4B31;--muted:#97AC96;--text:#EFF8EC;--blue:#67C94B;--green:#8FE388;--amber:#f6bd60;--red:#ff7185}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:88px}
 button,input,select,textarea{font:inherit}input,select,textarea{font-size:16px!important;touch-action:manipulation;user-select:text;-webkit-user-select:text}
-input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outline:2px solid #62a7ff33!important}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outline:2px solid #67C94B33!important}
 .app{max-width:600px;margin:auto;padding:18px 16px 24px}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
-.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#2d83e6,#17417a);display:grid;place-items:center;font-size:21px;font-weight:900;box-shadow:0 8px 25px #1c5ca444}
+.brand{display:flex;align-items:center;gap:11px}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#7BD84F,#3E9B2F);display:grid;place-items:center;font-size:21px;font-weight:900;box-shadow:0 8px 25px #1E4D1655}
 .brand b{font-size:17px;letter-spacing:.5px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
 .avatar{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--blue);font-weight:700}
 .eyebrow{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:700}
 .heading{font-size:26px;font-weight:800;margin:5px 0 3px}.sub{color:var(--muted);font-size:12px;line-height:1.5}
-.hero{background:linear-gradient(120deg,#142d4c,#142238 60%,#18233a);border:1px solid #284669;border-radius:20px;padding:17px;margin:18px 0}
+.hero{background:linear-gradient(120deg,#16351B,#122714 60%,#1A301B);border:1px solid #35663A;border-radius:20px;padding:17px;margin:18px 0}
 .hero-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .hero strong{font-size:16px}
 .pill{border-radius:99px;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.5px;background:#3b2e19;color:var(--amber);white-space:nowrap}
 .pill.on{background:#153c32;color:var(--green)}.pill.err{background:#3d1d27;color:var(--red)}
-.hero p{color:#b4c7df;font-size:12px;line-height:1.5;margin:8px 0 14px}
+.hero p{color:#B9D2B4;font-size:12px;line-height:1.5;margin:8px 0 14px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#0c1727aa;border:1px solid #2a4565;border-radius:12px;padding:10px;min-width:0}
+.stat{background:#0C1A0DCC;border:1px solid #2F5C33;border-radius:12px;padding:10px;min-width:0}
 .stat b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stat span{color:#a8bad0;font-size:10px}
+.stat span{color:#9DB89A;font-size:10px}
 .section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 10px}
 .section-head h2{font-size:15px;margin:0}.link{color:var(--blue);background:none;border:0;font-size:11px;font-weight:700}
 .bot{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
@@ -38,36 +38,36 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outli
 .btn.danger{background:#3d1d27;border-color:#6b2a3a;color:var(--red)}
 .btn.stop{color:var(--red)}.btn:active{filter:brightness(1.25)}
 .tag{font-size:9px;color:var(--amber);background:#3b2e19;padding:4px 7px;border-radius:20px;font-weight:800;white-space:nowrap}
-.tag.green{color:var(--green);background:#153c32}.tag.red{color:var(--red);background:#3d1d27}.tag.blue{color:var(--blue);background:#17304f}.tag.grey{color:var(--muted);background:#232f42}
+.tag.green{color:var(--green);background:#153c32}.tag.red{color:var(--red);background:#3d1d27}.tag.blue{color:var(--blue);background:#1E4023}.tag.grey{color:var(--muted);background:#232f42}
 .feat-chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .chip{font-size:10px;padding:4px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);background:var(--panel2)}
 .chip.on{color:var(--green);border-color:#1f5c44;background:#12291f}
 .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .feature{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:12px;min-width:0}
 .feature-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.feature-icon{width:30px;height:30px;border-radius:10px;background:#1c3554;display:grid;place-items:center;font-size:15px;flex:none}
+.feature-icon{width:30px;height:30px;border-radius:10px;background:#23402A;display:grid;place-items:center;font-size:15px;flex:none}
 .feature b{font-size:12px;display:block;margin-top:9px}.feature small{color:var(--muted);font-size:10px;line-height:1.4;display:block;margin-top:2px}
 .switch{appearance:none;-webkit-appearance:none;width:35px;height:20px;border-radius:20px;background:#39465a;position:relative;outline:none;flex:none;transition:.2s;border:0;padding:0}
 .switch:before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
-.switch:checked{background:#238b68}.switch:checked:before{left:18px}
+.switch:checked{background:#57B53E}.switch:checked:before{left:18px}
 .activity{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 13px}
-.log{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #233148;font-size:11px;line-height:1.45}
+.log{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid #243A26;font-size:11px;line-height:1.45}
 .log:last-child{border:0}.time{color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
 .ok{color:var(--green)}.warn{color:var(--amber)}.err{color:var(--red)}.muted{color:var(--muted)}
-.nav{position:fixed;bottom:0;left:0;right:0;background:#0e1624f5;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:9px 8px max(10px,env(safe-area-inset-bottom));backdrop-filter:blur(15px)}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#0C150C;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding:9px 8px max(10px,env(safe-area-inset-bottom))}
 .nav-inner{display:flex;max-width:600px;width:100%;justify-content:space-around}
 .nav button{background:none;border:0;color:var(--muted);font-size:10px;display:grid;gap:3px;justify-items:center;padding:4px 10px;cursor:pointer}
 .nav button span{font-size:18px}.nav button.active{color:var(--blue)}
 .page{display:none}.page.active{display:block}
 .field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px;line-height:1.4}
-.field input,.field select,.field textarea{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text);outline:none}
+.field input,.field select,.field textarea{width:100%;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text);outline:none}
 .field textarea{line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px!important}
 .field .hint{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.45}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .config-card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:11px}
 .config-card h3{font-size:13px;margin:0 0 4px}.config-card>p{font-size:11px;color:var(--muted);margin:0 0 6px;line-height:1.5}
-.notice{font-size:11px;line-height:1.55;color:#b8c9df;background:#17283c;border:1px solid #29435f;border-radius:12px;padding:12px;margin-top:15px;white-space:pre-wrap;word-break:break-word}
+.notice{font-size:11px;line-height:1.55;color:#C4D8C2;background:#16281A;border:1px solid #33573A;border-radius:12px;padding:12px;margin-top:15px;white-space:pre-wrap;word-break:break-word}
 .toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#e8f1ff;color:#0a1422;border-radius:12px;padding:11px 16px;font-size:12px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:92vw;text-align:center}
 .toast.show{opacity:1}
 .checkrow{display:flex;align-items:center;gap:9px;margin:10px 0;color:var(--muted);font-size:12px;cursor:pointer}
@@ -76,20 +76,32 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outli
 .switchrow:last-child{border-bottom:0}
 .switchrow .lab b{font-size:12px;display:block}.switchrow .lab small{color:var(--muted);font-size:10px;line-height:1.4;display:block;margin-top:2px}
 /* Console */
-.console-box{background:#070b12;border:1px solid var(--line);border-radius:14px;padding:12px;height:46vh;min-height:300px;overflow-y:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
-.logline{font-size:11px;line-height:1.55;padding:2px 0;border-bottom:1px solid #101a29;word-break:break-word;white-space:pre-wrap}
-.logline .lt{color:#5f748f}.logline.lvl-error{color:#ff9aa8}.logline.lvl-warn{color:#f6c97a}.logline.lvl-info{color:#c7d8ee}
+.console-box{background:#060B06;border:1px solid var(--line);border-radius:14px;padding:12px;height:46vh;min-height:300px;overflow-y:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
+.logline{font-size:11px;line-height:1.55;padding:2px 0;border-bottom:1px solid #16241A;word-break:break-word;white-space:pre-wrap}
+.logline .lt{color:#6E8A6E}.logline.lvl-error{color:#ff9aa8}.logline.lvl-warn{color:#f6c97a}.logline.lvl-info{color:#CBE8C8}
 .logline .cmd{color:var(--blue);font-weight:700}
 .quickrow{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
 .quickrow .btn{font-family:ui-monospace,Menlo,monospace;font-size:10px;padding:7px 10px}
 details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 .empty{text-align:center;color:var(--muted);padding:22px 14px;font-size:12px;line-height:1.6}
+
+/* Tema hijau pixel */
+.hero{background-image:linear-gradient(120deg,#16351B,#122714 60%,#1A301B),repeating-linear-gradient(0deg,transparent 0 23px,#ffffff07 23px 24px),repeating-linear-gradient(90deg,transparent 0 23px,#ffffff07 23px 24px)}
+.logo{border-radius:12px;box-shadow:0 4px 0 #1E4D16,0 10px 24px #00000055}
+.logo svg{display:block}
+.config-card h3{border-left:4px solid var(--blue);padding-left:9px;line-height:1.35}
+.editor-group{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--blue);margin:16px 0 2px}
+.cfg-chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.cfg-chips a{font-size:11px;font-weight:700;color:var(--text);text-decoration:none;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:7px 12px}
+.cfg-chips a:active{background:var(--blue);color:#0B120C}
+.sticky-save{position:sticky;bottom:82px;z-index:4;box-shadow:0 10px 24px #00000066}
+.config-card[id]{scroll-margin-top:12px}
 </style>
 </head>
 <body>
 <main class="app">
 <header class="top">
-  <div class="brand"><div class="logo">B</div><div><b>BOTDUTA</b><small>ANDROID · FULL FEATURES v0.4.0</small></div></div>
+  <div class="brand"><div class="logo"><svg width="26" height="33" viewBox="0 0 32 40" fill="#0B120C" aria-hidden="true"><rect x="0" y="0" width="8" height="8"/><rect x="8" y="0" width="8" height="8"/><rect x="16" y="0" width="8" height="8"/><rect x="24" y="0" width="8" height="8"/><rect x="0" y="8" width="8" height="8"/><rect x="24" y="8" width="8" height="8"/><rect x="0" y="16" width="8" height="8"/><rect x="8" y="16" width="8" height="8"/><rect x="16" y="16" width="8" height="8"/><rect x="24" y="16" width="8" height="8"/><rect x="0" y="24" width="8" height="8"/><rect x="24" y="24" width="8" height="8"/><rect x="0" y="32" width="8" height="8"/><rect x="8" y="32" width="8" height="8"/><rect x="16" y="32" width="8" height="8"/><rect x="24" y="32" width="8" height="8"/></svg></div><div><b>BOTDUTA</b><small>ANDROID · FULL FEATURES v0.4.0</small></div></div>
   <button class="avatar" onclick="toast('BotDUTA Android — runtime lokal di HP kamu')">DU</button>
 </header>
 
@@ -132,6 +144,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
   <div class="sub">Konfigurasi lengkap satu bot: server, login/register, dan versi Minecraft.</div>
   <input type="hidden" id="botId">
   <div class="config-card" style="margin-top:18px">
+    <div class="editor-group">Koneksi &amp; Versi</div>
     <div class="field"><label>Nama bot / username Minecraft *</label><input id="botUsername" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Contoh: DutaNEKO"></div>
     <div class="field"><label>Alamat server (host / IP) *</label><input id="botHost" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="play.example.net"></div>
     <div class="row">
@@ -158,6 +171,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
       </div>
     </div>
     <div class="field" id="botVersionCustomWrap" style="display:none"><label>Versi manual</label><input id="botVersionCustom" type="text" autocomplete="off" autocapitalize="off" placeholder="Contoh: 1.21.3 atau 26.3"></div>
+    <div class="editor-group">Password &amp; AutoLogin</div>
     <div class="field"><label>Password server (/login &amp; /register)</label><input id="botPassword" type="password" autocomplete="new-password" placeholder="Masukkan password bot">
       <div class="hint" id="botPasswordHint">Saat edit profil: kosongkan kolom ini untuk mempertahankan password lama.</div></div>
     <div class="field"><label>Password register khusus (opsional)</label><input id="botRegisterPassword" type="password" autocomplete="new-password" placeholder="Kosongkan jika sama dengan password login"></div>
@@ -201,7 +215,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
   <div class="eyebrow">Realtime</div><div class="heading">Console</div>
   <div class="sub">Log engine BotDUTA secara langsung (termasuk AutoLogin, Attack, Fishing, AutoBuy, Macro, Reconnect). Kirim perintah seperti di versi desktop.</div>
   <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center">
-    <select id="consoleBotFilter" onchange="applyLogFilter()" style="flex:1;min-width:140px;padding:10px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text)">
+    <select id="consoleBotFilter" onchange="applyLogFilter()" style="flex:1;min-width:140px;padding:10px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text)">
       <option value="">Semua bot</option>
     </select>
     <label class="checkrow" style="margin:0"><input type="checkbox" id="chkAutoscroll" checked> Auto-scroll</label>
@@ -227,7 +241,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
   </div>
   <div style="display:flex;gap:8px">
     <input id="consoleInput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ketik perintah console… contoh: fish DutaNEKO"
-      style="flex:1;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text)"
+      style="flex:1;padding:12px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text)"
       onkeydown="if(event.key==='Enter'){sendConsoleCommand()}">
     <button class="btn primary" style="padding:12px 16px" onclick="sendConsoleCommand()">Kirim</button>
   </div>
@@ -236,8 +250,8 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
     <h3>💬 Quick Chat ke Bot</h3>
     <p>Kirim chat atau perintah server langsung (mis. <code>/sell all</code>, <code>/shard</code>, <code>/server survival</code>) tanpa format console.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <select id="chatBotSelect" style="flex:1;min-width:130px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text)"></select>
-      <input id="chatInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pesan / perintah…" style="flex:2;min-width:160px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#0d1726;color:var(--text)" onkeydown="if(event.key==='Enter'){sendQuickChat()}">
+      <select id="chatBotSelect" style="flex:1;min-width:130px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text)"></select>
+      <input id="chatInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pesan / perintah…" style="flex:2;min-width:160px;padding:11px;border-radius:11px;border:1px solid var(--line);background:#0D160E;color:var(--text)" onkeydown="if(event.key==='Enter'){sendQuickChat()}">
       <button class="btn primary" style="padding:11px 15px" onclick="sendQuickChat()">Chat</button>
     </div>
   </div>
@@ -272,8 +286,11 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
     <button class="btn danger" onclick="resetGlobalSettings()">Reset Default</button>
   </div>
   <div id="configForm" style="margin-top:14px">
+    <div class="cfg-chips">
+      <a href="#cfg-umum">Umum</a><a href="#cfg-global">Sakelar</a><a href="#cfg-attack">Attack</a><a href="#cfg-autobuy">AutoBuy</a><a href="#cfg-storage">Storage</a><a href="#cfg-fishing">Fishing</a><a href="#cfg-macro">Macro</a><a href="#cfg-reconnect">Reconnect</a><a href="#cfg-autologin">AutoLogin</a><a href="#cfg-webhook">Webhook</a>
+    </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-umum">
       <div class="hero-row"><h3 style="margin:0">🌐 Umum &amp; Koneksi</h3><span class="tag">APP</span></div>
       <div class="field"><label>Versi Minecraft global</label>
         <input data-setting="app.minecraftVersion" data-type="mcversion" type="text" autocomplete="off" autocapitalize="off" placeholder="auto">
@@ -291,7 +308,7 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
         <div class="hint">Chat server yang mengandung salah satu kata ini dikirim ke Discord webhook.</div></div>
     </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-global">
       <div class="hero-row"><h3 style="margin:0">🔛 Sakelar Fitur Global</h3><span class="tag">GLOBAL</span></div>
       <p style="margin-top:8px">Mematikan sakelar di sini menonaktifkan fitur itu untuk semua bot, meskipun sakelar per bot di halaman Fitur menyala.</p>
       <div class="switchrow"><div class="lab"><b>Auto Reconnect</b><small>Sambung ulang otomatis dengan jeda bertingkat saat terputus.</small></div><input class="switch" type="checkbox" data-setting="features.autoReconnect" data-type="bool"></div>
@@ -304,7 +321,7 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
       <div class="switchrow"><div class="lab"><b>Auto Buy</b><small>Membeli Iron Golem Spawner dari shop (termasuk Auto Storage).</small></div><input class="switch" type="checkbox" data-setting="features.autoBuy" data-type="bool"></div>
     </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-attack">
       <div class="hero-row"><h3 style="margin:0">⚔️ Auto Attack</h3><input class="switch" type="checkbox" data-setting="attack.enabled" data-type="bool"></div>
       <div class="row">
         <div class="field"><label>Jarak serang (blok)</label><input data-setting="attack.range" data-type="number" type="number" step="0.1" inputmode="decimal"></div>
@@ -320,7 +337,7 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
       </details>
     </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-autobuy">
       <div class="hero-row"><h3 style="margin:0">🛒 Auto Buy</h3><input class="switch" type="checkbox" data-setting="autobuy.enabled" data-type="bool"></div>
       <div class="row">
         <div class="field"><label>Perintah cek saldo</label><input data-setting="autobuy.shardCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
@@ -342,7 +359,7 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
       </div>
     </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-storage">
       <div class="hero-row"><h3 style="margin:0">📦 Auto Storage</h3><input class="switch" type="checkbox" data-setting="storage.enabled" data-type="bool"></div>
       <p style="margin-top:8px">Berjalan otomatis setelah setiap pembelian Auto Buy. Container yang dikenali: Chest, Trapped Chest, Barrel, semua warna Shulker Box.</p>
       <div class="row">
@@ -355,7 +372,7 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
       </div>
     </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-fishing">
       <div class="hero-row"><h3 style="margin:0">🎣 Auto Fishing</h3><input class="switch" type="checkbox" data-setting="fishing.enabled" data-type="bool"></div>
       <div class="row">
         <div class="field"><label>Item fishing rod</label><input data-setting="fishing.rodName" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
@@ -372,7 +389,7 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
       </div>
     </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-macro">
       <div class="hero-row"><h3 style="margin:0">⛺ Macro Quantum Storage</h3><input class="switch" type="checkbox" data-setting="macro.enabled" data-type="bool"></div>
       <div class="row">
         <div class="field"><label>Blok storage</label><input data-setting="macro.storageBlock" data-type="text" type="text" autocomplete="off" autocapitalize="off"></div>
@@ -389,7 +406,7 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
       </div>
     </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-reconnect">
       <div class="hero-row"><h3 style="margin:0">🔁 Smart Reconnect</h3><span class="tag">RECOVERY</span></div>
       <div class="row">
         <div class="field"><label>Jeda awal (detik)</label><input data-setting="reconnect.initialDelay" data-type="seconds" type="number" inputmode="numeric"></div>
@@ -402,7 +419,7 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
       <div class="notice" style="margin-top:4px">Pola default: 5 → 10 → 20 → 40 → maks 60 detik. Setelah tersambung stabil selama “dianggap stabil”, hitungan reconnect direset.</div>
     </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-autologin">
       <h3>🔐 AutoLogin / Register</h3>
       <div class="row">
         <div class="field"><label>Perintah register</label><input data-setting="autologin.registerCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off"><div class="hint">Placeholder {password} {username}. Jumlah password register dideteksi otomatis dari balasan Usage server; pengulangan {password} di sini hanya cadangan.</div></div>
@@ -424,12 +441,12 @@ Nama bot harus sama persis dengan username profil. Perintah “all” berlaku un
       </details>
     </div>
 
-    <div class="config-card">
+    <div class="config-card" id="cfg-webhook">
       <div class="hero-row"><h3 style="margin:0">🪝 Discord Webhook</h3><input class="switch" type="checkbox" data-setting="webhook.enabled" data-type="bool"></div>
       <div class="field"><label>Warna embed default (angka)</label><input data-setting="webhook.defaultColor" data-type="number" type="number" inputmode="numeric"><div class="hint">3447003 = hijau. URL webhook diisi di bagian Umum.</div></div>
     </div>
   </div>
-  <button class="btn primary" style="width:100%;padding:14px;font-size:13px" onclick="saveGlobalSettings()">💾 Simpan Semua Konfigurasi</button>
+  <button class="btn primary sticky-save" style="width:100%;padding:14px;font-size:13px" onclick="saveGlobalSettings()">💾 Simpan Semua Konfigurasi</button>
   <div class="notice">Cara berlaku: perubahan sakelar fitur global langsung dibaca engine. Perubahan nilai config (jarak, slot, timeout, pola regex, dll) disimpan ke file config engine dan dipakai pada start fitur/koneksi berikutnya — restart bot dari Dashboard/Console untuk menerapkan ke sesi yang sedang berjalan.</div>
 </section>
 </main>
@@ -809,6 +826,8 @@ async function fetchLogs(){
       logsMemory.push(e);
       appendLogToDom(e);
     }
+    const consoleBox=document.getElementById('consoleLog');
+    if(consoleBox){while(consoleBox.childElementCount>300)consoleBox.removeChild(consoleBox.firstElementChild)}
     if(logsMemory.length>900)logsMemory=logsMemory.slice(-900);
     logSeq=d.nextSeq||logSeq;
     renderActivity();
@@ -955,9 +974,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   loadBots();
   fetchLogs();
   ensureSettings();
-  setInterval(checkRuntime,10000);
-  setInterval(loadBots,5000);
-  setInterval(fetchLogs,2000);
+  // Polling adaptif: tidak bekerja saat layar terkunci/aplikasi tidak tampil,
+  // dan log hanya ditarik saat halaman Console/Dashboard yang sedang aktif.
+  setInterval(()=>{if(!document.hidden)checkRuntime()},10000);
+  setInterval(()=>{if(!document.hidden)loadBots()},5000);
+  setInterval(()=>{if(document.hidden)return;const p=document.querySelector('.page.active');if(p&&(p.id==='console'||p.id==='dashboard'))fetchLogs()},2000);
 });
 </script>
 </body>
