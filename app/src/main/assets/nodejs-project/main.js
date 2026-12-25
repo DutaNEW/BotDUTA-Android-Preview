@@ -849,6 +849,43 @@ async function runConnection(entry, profile) {
     const bot = mineflayer.createBot(options)
     entry.bot = bot
     bot._botDutaOptions = profile
+
+    // Buffer pesan sebelum spawn: prompt login/register server sering
+    // dikirim saat join, sebelum event 'spawn' Mineflayer, sehingga listener
+    // AutoLogin (dipasang saat spawn) akan melewatkannya. Engine autologin
+    // memutar ulang buffer ini (bot._botDutaEarlyTexts) saat deteksi dimulai.
+    bot._botDutaSpawned = false
+    bot._botDutaEarlyTexts = []
+    let earlyComponentToText = value => {
+      if (value == null) return ''
+      if (typeof value !== 'object') return String(value)
+      if (Array.isArray(value)) return value.map(earlyComponentToText).join('')
+      return earlyComponentToText(value.text != null ? value.text : (value.extra || ''))
+    }
+    let earlyPacketText = value => (value == null ? '' : String(value))
+    try {
+      const autologinEngine = require('./botduta/features/autologin/engine')
+      if (typeof autologinEngine.componentToText === 'function') earlyComponentToText = autologinEngine.componentToText
+      if (typeof autologinEngine.packetText === 'function') earlyPacketText = autologinEngine.packetText
+    } catch (_) {}
+    const bufferEarlyText = (text, source) => {
+      if (bot._botDutaSpawned) return
+      const value = String(text == null ? '' : text).trim()
+      if (value) bot._botDutaEarlyTexts.push({ text: value, source })
+    }
+    bot.on('messagestr', message => bufferEarlyText(message, 'chat-awal'))
+    bot.on('message', jsonMsg => {
+      try { bufferEarlyText(earlyComponentToText(jsonMsg), 'chat-awal') } catch (_) {}
+    })
+    if (bot._client) {
+      for (const eventName of ['title', 'set_title_text', 'set_title_subtitle', 'set_action_bar_text']) {
+        bot._client.on(eventName, packet => {
+          if (packet && typeof packet === 'object' && packet.action &&
+              !['title', 'subtitle', 'actionbar'].includes(packet.action)) return
+          try { bufferEarlyText(earlyPacketText(packet), 'title-awal') } catch (_) {}
+        })
+      }
+    }
     entry.chatHistory = entry.chatHistory || []
     console.log(`[BOT] Starting ${profile.username} @ ${options.host}${options.port ? ':' + options.port : ''} auth=${options.auth} version=${options.version === false ? 'auto' : options.version}`)
 
@@ -864,6 +901,7 @@ async function runConnection(entry, profile) {
       if (settings.features.discordWebhook) await sendWebhook('🟢 Bot Login', `Bot: ${bot.username}\nServer: ${profile.host}`)
     })
     bot.once('spawn', async () => {
+      bot._botDutaSpawned = true
       console.log(`[${bot.username}] Spawn. Posisi mengikuti server.`)
       if (settings.features.autoLogin) {
         entry.status = 'AUTHENTICATING'

@@ -157,8 +157,14 @@ class BotRuntimeService : Service() {
      */
     private fun ensureRuntimeExtracted(projectDir: File) {
         val runtimeMarker = File(projectDir, ".botduta-runtime-fingerprint")
-        val expectedManifest = assets.open("nodejs-project/runtime-manifest.json")
+        val manifestText = assets.open("nodejs-project/runtime-manifest.json")
             .bufferedReader().use { it.readText().trim() }
+        // Fingerprint WAJIB berubah setiap APK diperbarui. Isi manifest hasil
+        // CI hanya berubah bila lockfile berubah, jadi perubahan file JS saja
+        // dulu membuat ekstraksi lama tertahan dan kode lama terus berjalan
+        // meski APK baru sudah terpasang.
+        val packageInfo = packageManager.getPackageInfo(packageName, 0)
+        val expectedManifest = manifestText + "|" + packageInfo.lastUpdateTime + "|" + packageInfo.versionName
         require(expectedManifest.isNotBlank()) { "Runtime manifest kosong" }
 
         val preservedData = File(cacheDir, PRESERVE_DIR_NAME)

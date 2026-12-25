@@ -53,6 +53,7 @@ const RESPONSE_TIMEOUT = Math.max(Number(config.responseTimeout) > 0 ? Number(co
 const MOVE_DELAY = Number.isFinite(Number(config.moveDelay)) ? Number(config.moveDelay) : 4000
 const LOAD_DELAY = Number.isFinite(Number(config.loadDelay)) ? Number(config.loadDelay) : 10000
 const RANDOM_MOVE_DELAY = Number.isFinite(Number(config.randomMoveDelay)) ? Number(config.randomMoveDelay) : 1500
+const ENGINE_BUILD = 'autologin-r3'
 
 function isConnected(bot) {
   return Boolean(bot && bot._client && !bot._client.ended)
@@ -118,13 +119,16 @@ function authenticate(bot, options) {
     let phase = 'detecting'
     let finished = false
     let timer
+    const packetCounts = {}
     let combinedDisplay = ''
     const client = bot._client
     const clientListeners = []
     const username = String(options.username || bot.username || '').trim()
     const welcomePattern = username
-      ? new RegExp(`\\bwelcome\\s+${escapeRegExp(username)}\\s+to\\s+the\\s+server\\s*!?`, 'i')
+      ? new RegExp(`welcome[^a-z0-9]{0,12}${escapeRegExp(username)}[^a-z0-9]{1,12}to[^a-z0-9]{1,6}the[^a-z0-9]{1,6}server`, 'i')
       : null
+
+    console.log(`[AUTOLOGIN] ${username}: engine ${ENGINE_BUILD} aktif (pola login=${LOGIN_PROMPT_PATTERNS.length} register=${REGISTER_PROMPT_PATTERNS.length} sukses=${SUCCESS_PATTERNS.length}, timeout deteksi=${PROMPT_TIMEOUT}ms)`)
 
     const cleanup = () => {
       clearTimeout(timer)
@@ -139,6 +143,10 @@ function authenticate(bot, options) {
       cleanup()
       if (success) console.log(`[AUTOLOGIN] ${username}: autentikasi terkonfirmasi (${method}).`)
       else console.warn(`[AUTOLOGIN] ${username}: autentikasi tidak terkonfirmasi. ${reason || ''}`)
+      // Ringkasan jenis packet yang benar-benar diterima server selama
+      // deteksi: bukti diagnostik saluran mana yang dipakai prompt server.
+      const packetSummary = Object.entries(packetCounts).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([name, count]) => `${name} x${count}`).join(', ')
+      if (packetSummary) console.log(`[AUTOLOGIN] ${username}: paket selama deteksi: ${packetSummary}`)
       resolve({ success, method, reason })
     }
 
@@ -160,7 +168,7 @@ function authenticate(bot, options) {
       if (finished || !rawText) return
       if (!isConnected(bot)) return finish(false, phase, 'Bot terputus.')
 
-      const text = cleanText(rawText).toLowerCase()
+      const text = cleanText(String(rawText).replace(/[\x00-\x1F\x7F]+/g, ' ')).toLowerCase().replace(/\s+/g, ' ').trim()
       if (!text) return
       const seenAt = Date.now()
       if (text === lastSeenText && seenAt - lastSeenAt < 750) return
@@ -174,7 +182,7 @@ function authenticate(bot, options) {
 
       // HAMA: pesan Welcome <username> to the server! adalah penanda akun
       // perlu REGISTER. Harus cocok dengan username bot ini, bukan username lain.
-      const asksRegister = (welcomePattern && welcomePattern.test(text)) ||
+      const asksRegister = (welcomePattern && welcomePattern.test(searchable)) ||
         matchesAny(searchable, REGISTER_PROMPT_PATTERNS)
       const asksLogin = matchesAny(searchable, LOGIN_PROMPT_PATTERNS)
       const authSucceeded = matchesAny(searchable, SUCCESS_PATTERNS)
@@ -223,6 +231,7 @@ function authenticate(bot, options) {
     }
     const onPacket = (data, meta) => {
       const name = (meta && meta.name) || ''
+      if (name) packetCounts[name] = (packetCounts[name] || 0) + 1
       if (!/(title|action_bar|chat|message)/i.test(name)) return
       try { processText(packetText(data), 'packet:' + name) } catch (_) {}
     }
@@ -268,21 +277,17 @@ function installLateAuthWatcher(bot, options) {
   const cleanup = () => {
     if (done) return
     done = true
-    clearTimeout(lifetime)
     bot.removeListener('messagestr', onMessage)
     bot.removeListener('message', onBotMessage)
     if (client) for (const [eventName, handler] of clientListeners) client.removeListener(eventName, handler)
   }
-  const lifetime = setTimeout(() => {
-    console.log(`[AUTOLOGIN] ${username}: pemantau login susulan selesai.`)
-    cleanup()
-  }, 5 * 60 * 1000)
-  if (lifetime.unref) lifetime.unref()
+  // Pemantau hidup sampai autentikasi susulan berhasil atau bot berakhir;
+  // server antrean/limbo bisa mengirim prompt jauh setelah jendela awal.
 
   const handle = async (rawText, source) => {
     if (done) return
     if (!isConnected(bot)) return cleanup()
-    const text = cleanText(rawText).toLowerCase()
+    const text = cleanText(String(rawText).replace(/[\x00-\x1F\x7F]+/g, ' ')).toLowerCase().replace(/\s+/g, ' ').trim()
     if (!text) return
     combined = `${combined} ${text}`.slice(-2000)
     try {
@@ -301,14 +306,14 @@ function installLateAuthWatcher(bot, options) {
       const now = Date.now()
       const asksLogin = matchesAny(`${text} ${combined}`, LOGIN_PROMPT_PATTERNS)
       const asksRegister = matchesAny(`${text} ${combined}`, REGISTER_PROMPT_PATTERNS)
-      if (asksLogin && now - loginSentAt > 30000 && loginAttempts < 3) {
+      if (asksLogin && now - loginSentAt > 30000 && loginAttempts < 6) {
         loginSentAt = now
         loginAttempts++
         console.log(`[AUTOLOGIN] ${username}: prompt login terdeteksi belakangan, mengirim perintah LOGIN.`)
         sendAuthCommand(bot, options, 'login')
         return
       }
-      if (asksRegister && now - registerSentAt > 30000 && registerAttempts < 3) {
+      if (asksRegister && now - registerSentAt > 30000 && registerAttempts < 6) {
         registerSentAt = now
         registerAttempts++
         console.log(`[AUTOLOGIN] ${username}: prompt register terdeteksi belakangan, mengirim perintah REGISTER.`)
@@ -378,4 +383,4 @@ async function runJoinSequence(bot, options) {
   await sendWebhook('🛌 AFK', `Bot: ${options.username}\nServer: ${options.host}`)
 }
 
-module.exports = { runJoinSequence, authenticate, installLateAuthWatcher, componentToText, packetText }
+module.exports = { runJoinSequence, authenticate, installLateAuthWatcher, componentToText, packetText, ENGINE_BUILD }
