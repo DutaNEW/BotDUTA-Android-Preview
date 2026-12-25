@@ -22,20 +22,42 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-        with:
-          # Fetch the branch itself instead of the event SHA. The current
-          # workflow event is supplying a 64-character SHA that the remote
-          # cannot resolve as a commit.
-          ref: refs/heads/main
+      # PERBAIKAN SHA-256 (2026-12-25): repository ini memakai object format
+      # SHA-256, sedangkan actions/checkout@v4 menjalankan `git init` (SHA-1)
+      # lalu fetch -> error: "fatal: mismatched algorithms: client sha1;
+      # server sha256". Karena itu source TIDAK diambil lewat git checkout,
+      # melainkan diunduh sebagai ZIP dari REST API (server yang membuat
+      # arsipnya). Cara ini tidak peduli algoritma hash repo.
+      # (Alternatif lain: actions/checkout@v6.0.3+ sudah mendukung SHA-256.)
+      - name: Download repository source (without Git checkout)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GH_TOKEN" || { echo 'GITHUB_TOKEN is unavailable'; exit 1; }
+          REPOSITORY="${GITHUB_REPOSITORY}"
+          REF_NAME="${GITHUB_REF_NAME:-main}"
+          API_URL="https://api.github.com/repos/${REPOSITORY}/zipball/${REF_NAME}"
+          echo "Downloading source ZIP: $API_URL"
+          curl -fL \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H 'Accept: application/vnd.github+json' \
+            -H 'X-GitHub-Api-Version: 2022-11-28' \
+            "$API_URL" -o repository-source.zip
+          mkdir -p "$GITHUB_WORKSPACE/source"
+          unzip -q repository-source.zip -d "$GITHUB_WORKSPACE/source"
+          SOURCE_ROOT="$(find "$GITHUB_WORKSPACE/source" -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          test -n "$SOURCE_ROOT" || { echo 'Repository ZIP extraction failed'; exit 1; }
+          echo "SOURCE_ROOT=$SOURCE_ROOT" >> "$GITHUB_ENV"
+          echo "Downloaded source: $SOURCE_ROOT"
 
       - name: Locate Android project
         shell: bash
         run: |
           set -euo pipefail
-          APP_GRADLE="$(find . -type f -path '*/app/build.gradle.kts' -print -quit)"
-          test -n "$APP_GRADLE" || { echo 'app/build.gradle.kts not found'; exit 1; }
+          APP_GRADLE="$(find "$SOURCE_ROOT" -type f -path '*/app/build.gradle.kts' -print -quit)"
+          test -n "$APP_GRADLE" || { echo 'app/build.gradle.kts not found in downloaded repository'; find "$SOURCE_ROOT" -maxdepth 5 -type f | head -200; exit 1; }
           PROJECT_DIR="$(dirname "$(dirname "$APP_GRADLE")")"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Android project: $PROJECT_DIR"
