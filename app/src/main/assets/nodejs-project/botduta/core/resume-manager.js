@@ -14,11 +14,10 @@ async function resumeFeatures(bot) {
   await new Promise(resolve => setTimeout(resolve, 1500))
   if (!bot._client || bot._client.ended || !bot.entity) return
 
+  // Auto Buy, Auto Fishing, dan Macro disembunyikan sementara dari aplikasi.
+  // Pemulihan otomatisnya dimatikan dulu. Kode fiturnya tetap ada.
   const tasks = [
-    ['attack', () => require('../features/attack').startAttack(bot)],
-    ['autobuy', () => require('../features/autobuy').startAutoBuy(bot)],
-    ['fishing', () => require('../features/fishing').startFishing(bot)],
-    ['macro', () => require('../features/macro').startMacro(bot)]
+    ['attack', () => require('../features/attack').startAttack(bot)]
   ]
   const pending = tasks.filter(([key]) => saved[key])
   if (!pending.length) return

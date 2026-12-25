@@ -65,6 +65,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outli
 @keyframes navPop{0%{transform:scale(.72) translateY(2px)}55%{transform:scale(1.18) translateY(-1px)}100%{transform:scale(1) translateY(0)}}
 @media (prefers-reduced-motion:reduce){.nav button,.nav button svg{animation:none!important;transition:none!important}}
 .page{display:none}.page.active{display:block}
+[hidden]{display:none!important}
 .field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px;line-height:1.4}
 .field input,.field select,.field textarea{width:100%;min-height:46px;padding:12px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text);outline:none}
 .field textarea{line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px!important}
@@ -227,8 +228,8 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 <section id="features" class="page">
   <div class="eyebrow">Alat bantu bot</div><div class="heading">Fitur</div>
   <div class="sub">Sakelar langsung jalan saat bot jalan. Kalau belum jalan, pilihan disimpan untuk nanti.</div>
-  <div class="config-card" style="margin-top:16px">
-    <div class="hero-row"><h3 style="margin:0">Simpan otomatis</h3><span class="tag">BERSAMA BELI OTOMATIS</span></div>
+  <div class="config-card" style="margin-top:16px" hidden>
+    <div class="hero-row"><h3 style="margin:0">Auto Storage</h3><span class="tag">BERSAMA AUTO BUY</span></div>
     <p style="margin-top:8px">Menyimpan kelebihan spawner sesudah beli.</p>
     <div class="switchrow"><div class="lab"><b>Simpan otomatis</b><small>Setelah membeli, kelebihan spawner disimpan ke peti terdekat.</small></div><input class="switch" type="checkbox" id="storageToggle" onchange="toggleStorage(this)"></div>
   </div>
@@ -318,7 +319,7 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
   </div>
   <div id="configForm" style="margin-top:14px">
     <div class="cfg-chips">
-      <a href="#cfg-umum">Umum</a><a href="#cfg-global">Semua bot</a><a href="#cfg-attack">Serangan</a><a href="#cfg-autobuy">Beli</a><a href="#cfg-storage">Simpan</a><a href="#cfg-fishing">Pancing</a><a href="#cfg-macro">Jual cepat</a><a href="#cfg-reconnect">Sambung ulang</a><a href="#cfg-autologin">Masuk</a><a href="#cfg-webhook">Discord</a>
+      <a href="#cfg-umum">Umum</a><a href="#cfg-global">Global</a><a href="#cfg-attack">Auto Attack</a><a href="#cfg-reconnect">Reconnect</a><a href="#cfg-autologin">Auto Login</a>
     </div>
 
     <div class="config-card" id="cfg-umum">
@@ -331,29 +332,21 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
           <option value="offline">Biasa — untuk server offline</option>
           <option value="microsoft">Microsoft — untuk server resmi</option>
         </select></div>
-      <div class="field"><label for="set_app_webhookUrl">Alamat Discord</label>
-        <input data-setting="app.webhookUrl" data-type="text" type="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" id="set_app_webhookUrl" class="ctl">
-        <div class="hint">Boleh kosong.</div></div>
-      <div class="field"><label for="set_app_importantChatKeywords">Kata penting</label>
-        <input data-setting="app.importantChatKeywords" data-type="csv" type="text" autocomplete="off" autocapitalize="off" id="set_app_importantChatKeywords" class="ctl">
-        <div class="hint">Pisahkan dengan koma.</div></div>
     </div>
 
     <div class="config-card" id="cfg-global">
-      <div class="hero-row"><h3 style="margin:0">Sakelar untuk semua bot</h3><span class="tag">SEMUA BOT</span></div>
+      <div class="hero-row"><h3 style="margin:0">Global Switch</h3><span class="tag">SEMUA BOT</span></div>
       <p style="margin-top:8px">Kalau dimatikan, fitur mati untuk semua bot.</p>
-      <div class="switchrow"><div class="lab"><b>Sambung ulang</b><small>Sambung ulang otomatis saat terputus.</small></div><input class="switch" type="checkbox" data-setting="features.autoReconnect" data-type="bool"></div>
-      <div class="switchrow"><div class="lab"><b>Masuk otomatis</b><small>Masuk dan daftar otomatis saat server meminta.</small></div><input class="switch" type="checkbox" data-setting="features.autoLogin" data-type="bool"></div>
-      <div class="switchrow"><div class="lab"><b>Chat penting</b><small>Kirim chat penting ke Discord.</small></div><input class="switch" type="checkbox" data-setting="features.importantChat" data-type="bool"></div>
-      <div class="switchrow"><div class="lab"><b>Kabar ke Discord</b><small>Kirim kabar ke Discord.</small></div><input class="switch" type="checkbox" data-setting="features.discordWebhook" data-type="bool"></div>
-      <div class="switchrow"><div class="lab"><b>Jual cepat</b><small>Jual barang lewat Quantum Storage berulang kali.</small></div><input class="switch" type="checkbox" data-setting="features.macro" data-type="bool"></div>
-      <div class="switchrow"><div class="lab"><b>Pancing otomatis</b><small>Memancing otomatis memakai joran dan umpan.</small></div><input class="switch" type="checkbox" data-setting="features.autoFishing" data-type="bool"></div>
-      <div class="switchrow"><div class="lab"><b>Serangan otomatis</b><small>Menyerang mob hostile di sekitar bot.</small></div><input class="switch" type="checkbox" data-setting="features.autoAttack" data-type="bool"></div>
-      <div class="switchrow"><div class="lab"><b>Beli otomatis</b><small>Beli spawner dari toko, termasuk simpan otomatis.</small></div><input class="switch" type="checkbox" data-setting="features.autoBuy" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Reconnect</b><small>Reconnect otomatis saat terputus.</small></div><input class="switch" type="checkbox" data-setting="features.autoReconnect" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Auto Login</b><small>Login otomatis saat server meminta.</small></div><input class="switch" type="checkbox" data-setting="features.autoLogin" data-type="bool"></div>
+      <div class="switchrow" hidden><div class="lab"><b>Macro</b><small>Jual barang lewat Quantum Storage berulang kali.</small></div><input class="switch" type="checkbox" data-setting="features.macro" data-type="bool"></div>
+      <div class="switchrow" hidden><div class="lab"><b>Auto Fishing</b><small>Memancing otomatis memakai joran dan umpan.</small></div><input class="switch" type="checkbox" data-setting="features.autoFishing" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Auto Attack</b><small>Menyerang monster di sekitar bot.</small></div><input class="switch" type="checkbox" data-setting="features.autoAttack" data-type="bool"></div>
+      <div class="switchrow" hidden><div class="lab"><b>Auto Buy</b><small>Beli spawner dari toko, termasuk simpan otomatis.</small></div><input class="switch" type="checkbox" data-setting="features.autoBuy" data-type="bool"></div>
     </div>
 
     <div class="config-card" id="cfg-attack">
-      <div class="hero-row"><h3 style="margin:0">Serangan otomatis</h3><input class="switch" type="checkbox" data-setting="attack.enabled" data-type="bool"></div>
+      <div class="hero-row"><h3 style="margin:0">Auto Attack</h3><input class="switch" type="checkbox" data-setting="attack.enabled" data-type="bool"></div>
       <p>1000 ms = 1 detik.</p>
       <div class="row">
         <div class="field"><label for="set_attack_range">Jarak serang, blok</label><input data-setting="attack.range" data-type="number" type="number" step="0.1" inputmode="decimal" id="set_attack_range" class="ctl"></div>
@@ -369,8 +362,8 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
       </details>
     </div>
 
-    <div class="config-card" id="cfg-autobuy">
-      <div class="hero-row"><h3 style="margin:0">Beli otomatis</h3><input class="switch" type="checkbox" data-setting="autobuy.enabled" data-type="bool"></div>
+    <div class="config-card" id="cfg-autobuy" hidden>
+      <div class="hero-row"><h3 style="margin:0">Auto Buy</h3><input class="switch" type="checkbox" data-setting="autobuy.enabled" data-type="bool"></div>
       <p>1000 ms = 1 detik.</p>
       <div class="row">
         <div class="field"><label for="set_autobuy_shardCommand">Cek saldo</label><input data-setting="autobuy.shardCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autobuy_shardCommand" class="ctl"></div>
@@ -392,8 +385,8 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
       </div>
     </div>
 
-    <div class="config-card" id="cfg-storage">
-      <div class="hero-row"><h3 style="margin:0">Simpan otomatis</h3><input class="switch" type="checkbox" data-setting="storage.enabled" data-type="bool"></div>
+    <div class="config-card" id="cfg-storage" hidden>
+      <div class="hero-row"><h3 style="margin:0">Auto Storage</h3><input class="switch" type="checkbox" data-setting="storage.enabled" data-type="bool"></div>
       <p style="margin-top:8px">Jalan sesudah beli, ke peti terdekat.</p>
       <div class="row">
         <div class="field"><label for="set_storage_itemName">Nama item</label><input data-setting="storage.itemName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_storage_itemName" class="ctl"><div class="hint">Contoh: spawner</div></div>
@@ -405,8 +398,8 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
       </div>
     </div>
 
-    <div class="config-card" id="cfg-fishing">
-      <div class="hero-row"><h3 style="margin:0">Pancing otomatis</h3><input class="switch" type="checkbox" data-setting="fishing.enabled" data-type="bool"></div>
+    <div class="config-card" id="cfg-fishing" hidden>
+      <div class="hero-row"><h3 style="margin:0">Auto Fishing</h3><input class="switch" type="checkbox" data-setting="fishing.enabled" data-type="bool"></div>
       <div class="row">
         <div class="field"><label for="set_fishing_rodName">Nama joran</label><input data-setting="fishing.rodName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_fishing_rodName" class="ctl"></div>
         <div class="field"><label for="set_fishing_baitName">Nama umpan</label><input data-setting="fishing.baitName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_fishing_baitName" class="ctl"></div>
@@ -422,8 +415,8 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
       </div>
     </div>
 
-    <div class="config-card" id="cfg-macro">
-      <div class="hero-row"><h3 style="margin:0">Jual cepat Quantum Storage</h3><input class="switch" type="checkbox" data-setting="macro.enabled" data-type="bool"></div>
+    <div class="config-card" id="cfg-macro" hidden>
+      <div class="hero-row"><h3 style="margin:0">Macro Quantum Storage</h3><input class="switch" type="checkbox" data-setting="macro.enabled" data-type="bool"></div>
       <p>1000 ms = 1 detik.</p>
       <div class="row">
         <div class="field"><label for="set_macro_storageBlock">Blok simpan</label><input data-setting="macro.storageBlock" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_macro_storageBlock" class="ctl"></div>
@@ -441,7 +434,7 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
     </div>
 
     <div class="config-card" id="cfg-reconnect">
-      <div class="hero-row"><h3 style="margin:0">Sambung ulang otomatis</h3><span class="tag">OTOMATIS</span></div>
+      <div class="hero-row"><h3 style="margin:0">Reconnect</h3><span class="tag">OTOMATIS</span></div>
       <div class="row">
         <div class="field"><label for="set_reconnect_initialDelay">Jeda pertama, detik</label><input data-setting="reconnect.initialDelay" data-type="seconds" type="number" inputmode="numeric" id="set_reconnect_initialDelay" class="ctl"></div>
         <div class="field"><label for="set_reconnect_maxDelay">Jeda terlama, detik</label><input data-setting="reconnect.maxDelay" data-type="seconds" type="number" inputmode="numeric" id="set_reconnect_maxDelay" class="ctl"></div>
@@ -454,7 +447,7 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
     </div>
 
     <div class="config-card" id="cfg-autologin">
-      <h3>Masuk dan daftar otomatis</h3>
+      <h3>Auto Login</h3>
       <div class="row">
         <div class="field"><label for="set_autologin_registerCommand">Perintah daftar</label><input data-setting="autologin.registerCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autologin_registerCommand" class="ctl"><div class="hint">Pakai {password} dan {username}.</div></div>
         <div class="field"><label for="set_autologin_loginCommand">Perintah masuk</label><input data-setting="autologin.loginCommand" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_autologin_loginCommand" class="ctl"></div>
@@ -476,10 +469,6 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
       </details>
     </div>
 
-    <div class="config-card" id="cfg-webhook">
-      <div class="hero-row"><h3 style="margin:0">Kabar ke Discord</h3><input class="switch" type="checkbox" data-setting="webhook.enabled" data-type="bool"></div>
-      <div class="field"><label for="set_webhook_defaultColor">Warna Discord</label><input data-setting="webhook.defaultColor" data-type="number" type="number" inputmode="numeric" id="set_webhook_defaultColor" class="ctl"><div class="hint">3447003 berarti hijau.</div></div>
-    </div>
   </div>
   <button class="btn primary sticky-save" style="width:100%;padding:14px;font-size:13px" onclick="saveGlobalSettings()">Simpan semua pengaturan</button>
   <div class="notice">Sakelar semua bot langsung berlaku. Sisanya dipakai saat bot dijalankan ulang.</div>
@@ -524,7 +513,7 @@ function statusTag(status){
 function featureChips(f){
   f=f||{};
   const chip=(on,label)=>'<span class="chip'+(on?' on':'')+'">'+(on?'● ':'○ ')+label+'</span>';
-  return '<div class="feat-chips">'+chip(f.attack,'Serangan')+chip(f.autobuy,'Beli')+chip(f.fishing,'Pancing')+chip(f.macro,'Jual cepat')+'</div>';
+  return '<div class="feat-chips">'+chip(f.attack,'Auto Attack')+'</div>';
 }
 function botCard(b,showDelete){
   const active=ACTIVE.includes(b.status);
@@ -745,10 +734,10 @@ async function detectMinecraftVersionUI(){
 
 /* ---------- Fitur ---------- */
 const FEATURE_DEFS=[
-  {key:'attack',label:'Serangan',desc:'Menyerang monster jahat di depan bot. Bot tetap di tempat.'},
-  {key:'autobuy',label:'Beli',desc:'Membeli Iron Golem Spawner dari toko tiap waktu yang ditentukan.'},
-  {key:'fishing',label:'Pancing',desc:'Memancing dengan Magic Fishing Rod + Fish Pellet.'},
-  {key:'macro',label:'Jual cepat',desc:'Memilih kotak Quantum Storage lalu /sell all berulang kali.'}
+  {key:'attack',label:'Auto Attack',desc:'Menyerang monster jahat di depan bot. Bot tetap di tempat.'},
+  {key:'autobuy',label:'Auto Buy',hidden:true,desc:'Membeli Iron Golem Spawner dari toko tiap waktu yang ditentukan.'},
+  {key:'fishing',label:'Auto Fishing',hidden:true,desc:'Memancing dengan Magic Fishing Rod + Fish Pellet.'},
+  {key:'macro',label:'Macro',hidden:true,desc:'Memilih kotak Quantum Storage lalu /sell all berulang kali.'}
 ];
 async function ensureSettings(){
   if(settingsCache)return settingsCache;
@@ -767,7 +756,7 @@ async function renderFeatures(){
   if(!botsCache.length){wrap.innerHTML='<div class="empty">Belum ada profil bot. Tambah bot dulu lewat menu Bots.</div>';return}
   wrap.innerHTML=botsCache.map(b=>{
     const f=b.features||{};
-    const rows=FEATURE_DEFS.map(fd=>{
+    const rows=FEATURE_DEFS.filter(fd=>!fd.hidden).map(fd=>{
       const on=Boolean(f[fd.key]);
       const statusText=b.online?(on?'BERJALAN':'BERHENTI'):(on?'TERSIMPAN':'MATI');
       return '<div class="switchrow"><div class="lab"><b>'+fd.label+'</b><small>'+fd.desc+'<br>Status: <span style="color:'+(on?'var(--green)':'var(--muted)')+'">'+statusText+'</span></small></div></div>'

@@ -140,13 +140,13 @@ function defaultSettings() {
       minecraftVersion: false, // false = deteksi otomatis dari server
       auth: 'offline',
       webhookUrl: '',
-      importantChatKeywords: ['shard', 'spawner', 'dut', 'duta']
+      importantChatKeywords: []
     },
     features: {
       autoReconnect: true,
       autoLogin: true,
-      importantChat: true,
-      discordWebhook: true,
+      importantChat: false,
+      discordWebhook: false,
       macro: true,
       autoFishing: true,
       autoAttack: true,
@@ -291,7 +291,7 @@ function defaultSettings() {
       ]
     },
     webhook: {
-      enabled: true,
+      enabled: false,
       defaultColor: 3447003
     }
   }
@@ -337,14 +337,14 @@ function sanitizeSettings(raw) {
     app: {
       minecraftVersion: mcVersion,
       auth: app.auth === 'microsoft' ? 'microsoft' : 'offline',
-      webhookUrl: asStr(app.webhookUrl, d.app.webhookUrl).trim(),
-      importantChatKeywords: asStrArray(app.importantChatKeywords, d.app.importantChatKeywords)
+      webhookUrl: '',
+      importantChatKeywords: []
     },
     features: {
       autoReconnect: asBool(f.autoReconnect, d.features.autoReconnect),
       autoLogin: asBool(f.autoLogin, d.features.autoLogin),
-      importantChat: asBool(f.importantChat, d.features.importantChat),
-      discordWebhook: asBool(f.discordWebhook, d.features.discordWebhook),
+      importantChat: false,
+      discordWebhook: false,
       macro: asBool(f.macro, d.features.macro),
       autoFishing: asBool(f.autoFishing, d.features.autoFishing),
       autoAttack: asBool(f.autoAttack, d.features.autoAttack),
@@ -422,7 +422,7 @@ function sanitizeSettings(raw) {
       successPatterns: unionPatterns(d.autologin.successPatterns, auth.successPatterns)
     },
     webhook: {
-      enabled: asBool(wh.enabled, d.webhook.enabled),
+      enabled: false,
       defaultColor: Math.round(asNum(wh.defaultColor, d.webhook.defaultColor, 0, 16777215))
     }
   }
@@ -707,29 +707,7 @@ function internetTest() {
   })
 }
 
-// ---------------------------------------------------------------------------
-// Webhook (mengikuti features/webhook versi desktop, sumber URL dari settings)
-// ---------------------------------------------------------------------------
 const cleanText = text => engines && engines.cleaner ? engines.cleaner.cleanText(text || '') : String(text || '').replace(/§[0-9a-fklmnor]/gi, '').trim()
-async function sendWebhook(title, description, color) {
-  const url = settings.app.webhookUrl
-  if (!settings.webhook.enabled || !settings.features.discordWebhook || !url || url.includes('GANTI_SAMA')) return
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ embeds: [{ title, description: cleanText(description), color: color ?? settings.webhook.defaultColor, timestamp: new Date().toISOString() }] })
-    })
-    if (!response.ok) console.warn(`[WEBHOOK] HTTP ${response.status}`)
-  } catch (err) {
-    console.warn('[WEBHOOK]', err.message)
-  }
-}
-function isImportantChat(message) {
-  if (!settings.features.importantChat) return false
-  const text = cleanText(message).toLowerCase()
-  return (settings.app.importantChatKeywords || []).some(word => text.includes(String(word).toLowerCase()))
-}
 
 // ---------------------------------------------------------------------------
 // Sesi bot aktif
@@ -912,7 +890,6 @@ async function runConnection(entry, profile) {
       entry.status = 'LOGGED_IN'
       entry.message = 'Login protokol Minecraft berhasil'
       console.log(`[${bot.username}] Login berhasil.`)
-      if (settings.features.discordWebhook) await sendWebhook('🟢 Bot Login', `Bot: ${bot.username}\nServer: ${profile.host}`)
     })
     bot.once('spawn', async () => {
       bot._botDutaSpawned = true
@@ -964,7 +941,6 @@ async function runConnection(entry, profile) {
       if (entry.chatHistory.length > 200) entry.chatHistory.splice(0, entry.chatHistory.length - 200)
       entry.lastChat = text
       pushChatEntry(bot.username, text)
-      if (isImportantChat(message)) await sendWebhook('💬 Important Chat', `Bot: ${bot.username}\n\n${String(message)}`, 10181046)
     })
     bot.on('health', () => { entry.health = bot.health; entry.food = bot.food })
     bot.on('death', () => console.log(`[${bot.username}] Bot mati, menunggu respawn server.`))
