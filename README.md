@@ -1,0 +1,166 @@
+# BotDUTA Android v0.4.0 — Full Features
+
+Aplikasi Android untuk menjalankan **BotDUTA v2.13.0** (seluruh engine Mineflayer-nya)
+langsung dari HP: tambah banyak bot, konfigurasi lengkap lewat menu (bukan edit kode),
+semua fitur otomatis yang bisa dikontrol per bot, dan halaman **Console** realtime.
+
+Versi ini menyelesaikan tahap probe 0.3.x sebelumnya yang masih setengah jalan
+(fitur baru sakelar UI, Config masih demo, Console belum terhubung). Sekarang
+seluruh engine asli dari `BotDUTA-v2.13.0-auto-storage-chest-count.zip` terpasang
+dan dipanggil oleh aplikasi.
+
+> ⚠️ **Penting soal keamanan:** ZIP lama (`BotDUTA-Android-Runtime-0.3.10`) ternyata
+> masih berisi **password bot asli dan Discord webhook URL di dalam `bots.js` /
+> `app.config.js`**, padahal README lamanya mengklaim sudah dibersihkan. Karena
+> repository-mu publik, **segera ganti password bot di server dan rotasi webhook
+> Discord tersebut**. Versi 0.4.0 ini sudah dibersihkan (hanya contoh) dan
+> password/webhook hanya tersimpan di HP pengguna.
+
+---
+
+## Fitur yang sudah terhubung ke engine (bukan simulasi)
+
+| Fitur BotDUTA v2.13.0 | Di aplikasi |
+|---|---|
+| Auto Register / Login (AuthMe, deteksi Title/Chat) | Otomatis setelah spawn, password & format perintah per bot / global |
+| Pindah server (`targetServer`, mis. `/server caveblock`) | Field "Perintah pindah server" di form bot |
+| Smart / Auto Reconnect (jeda 5→10→20→40→60 dtk) | Otomatis, bisa diatur di Config |
+| Recovery / Resume fitur setelah reconnect | Otomatis (state per username) |
+| Auto Attack (mob farm, pilihan senjata otomatis) | Halaman Fitur (per bot) + console `attack` |
+| Auto Fishing + Fish Pellet (Magic Fishing Rod) | Halaman Fitur + console `fish` |
+| Macro Quantum Storage (`/sell all`) | Halaman Fitur + console `mc` |
+| Auto Buy Iron Golem Spawner (`/shard` + shop) | Halaman Fitur + console `autobuy` |
+| Auto Storage (Chest/Barrel/Shulker, hitung isi container) | Otomatis sebagai bagian Auto Buy; sakelarnya di halaman Fitur |
+| Important Chat → Discord Webhook | Otomatis; kata kunci & URL diatur di Config |
+| Console desktop (`help/list/say/drop/mc/fish/attack/autobuy/stop/...`) | Halaman **Console** + tombol perintah cepat |
+
+## Halaman aplikasi
+
+- **Home/Dashboard** — status runtime, total bot online, tombol **Start/Stop Semua Bot**,
+  kartu bot, dan aktivitas terakhir.
+- **Bots** — daftar profil bot: Connect/Disconnect, Edit, Hapus, langsung ke Console.
+  Tombol **＋ Tambah Bot**.
+- **Form Tambah/Edit Bot (konfigurasi full per bot)**
+  - Username Minecraft
+  - Host/IP server dan **Port**
+  - Deteksi DNS SRV otomatis (bisa dimatikan)
+  - Perintah pindah server (`targetServer`)
+  - Auth: **Offline** atau **Microsoft**
+  - Versi Minecraft: otomatis / pilihan / manual
+  - **Password login**, **password register** (opsional)
+  - **Perintah register & login** khusus server (opsional, placeholder `{password}` `{username}`)
+  - Diagnostik: Test Internet, Test TCP (SRV + IPv4/IPv6), Deteksi Versi via Server List Ping
+- **Fitur** — sakelar Auto Attack, Auto Buy, Auto Fishing, Macro **per bot** yang langsung
+  menjalankan engine. Bot offline → sakelar menjadi *preset recovery* yang dipulihkan
+  otomatis setelah bot spawn. Sakelar Auto Storage ada di sini (bagian dari Auto Buy).
+- **Console** — log realtime semua bot (filter per bot, auto-scroll, salin log),
+  input perintah console, tombol perintah cepat, dan **Quick Chat** ke bot tertentu.
+- **Config** — seluruh konfigurasi global BotDUTA v2.13.0, bisa disimpan tanpa edit kode:
+  versi/auth/webhook/kata kunci chat, sakelar fitur global, Auto Attack (jarak, cooldown,
+  prioritas senjata, daftar mob), Auto Buy (perintah, slot, saldo minimum, interval),
+  Auto Storage (item, sisa inventory, radius), Fishing, Macro, Reconnect, AutoLogin
+  (timeout + pola regex register/login/sukses), dan Webhook.
+
+## Cara pakai
+
+1. Buka aplikasi, pastikan kartu **Local Runtime** menampilkan `RUNTIME AKTIF`.
+2. Menu **Bots → ＋ Tambah Bot**, isi username, host, port, password, dst. → **Simpan Bot**.
+   Gunakan tombol diagnosa untuk memastikan server terjangkau dari HP.
+3. Tekan **Connect** pada kartu bot (atau Start Semua Bot). Status melewati
+   `CONNECTING → LOGGED_IN → AUTHENTICATING → CONNECTED`.
+4. Atur fitur di halaman **Fitur** (atau lewat Console: mis. `fish TestBot`, `attack all`).
+5. Pantau semuanya di halaman **Console**. Hentikan bot dengan **Disconnect**
+   (auto reconnect dimatikan) — bukan sekadar tutup aplikasi.
+
+Catatan perilaku penting (sama seperti versi desktop):
+
+- Perintah `stop` di console / tombol Disconnect bersifat **manual stop**:
+  semua fitur dimatikan, state recovery dibersihkan, dan bot **tidak** reconnect.
+  Tekan Connect lagi untuk menjalankan.
+- Fitur yang sedang aktif tersimpan per username. Bila koneksi putus tak terduga,
+  bot reconnect dengan jeda bertingkat lalu fitur dipulihkan otomatis.
+- Perubahan di halaman Config langsung disimpan dan dipakai engine. Beberapa nilai
+  config berlaku untuk start fitur/koneksi berikutnya — restart bot untuk menerapkan
+  ke sesi yang sedang berjalan.
+
+## Cara build APK (via GitHub Actions — cara yang dipakai repo ini)
+
+Runtime Node.js Mobile + dependensi Mineflayer yang dipin tidak di-commit ke repo;
+workflow `.github/workflows/build-apk.yml` yang sudah termasuk di project ini
+mengunduhnya, memverifikasinya (checksum Node Mobile 24.22.1-0, pin commit
+Mineflayer/Minecraft 26.3), membangun APK, lalu menjalankan smoke test di emulator:
+
+1. Push **isi folder ini** (bukan folder bersarang) ke root repository
+   `DutaNEW/BotDUTA-Android-Preview`, sehingga di repo ada `app/`, `build.gradle.kts`,
+   dan `.github/workflows/build-apk.yml`.
+   Hapus/abaikan workflow lama `build-apk-checkout-fix.yml` dan file `s` di repo
+   agar tidak membingungkan.
+2. Buka tab **Actions → Build BotDUTA Android 0.4.0 (Full Features) → Run workflow**.
+3. Unduh artefak **`BotDUTA-Android-0.4.0`** (berisi `app-debug.apk`) dan file lockfile-nya.
+4. Install APK di HP, buka aplikasi, tunggu runtime aktif, lalu tambah bot.
+
+Build lokal di Android Studio juga bisa, tetapi langkah staging `libnode.so`,
+header Node, `npm ci`, dan overlay data Minecraft 26.3 (lihat workflow) harus
+dilakukan manual — karena itu workflow CI di atas adalah jalur yang disarankan.
+
+## Arsitektur (singkat)
+
+```
+WebView UI (assets/index.html)
+   └─ HTTP 127.0.0.1:3210
+        └─ main.js  (di dalam BotRuntimeService — foreground service + WakeLock)
+             ├─ profil & settings  (filesDir aplikasi: botduta-bots.json, botduta-settings.json)
+             ├─ engine BotDUTA v2.13.0  (folder botduta/: autologin, attack, fishing,
+             │                            macro, autobuy+storage, reconnect, webhook, ...)
+             └─ koneksi Mineflayer ──► server Minecraft
+```
+
+- `BotRuntimeService` adalah pemilik runtime Node. Ia tetap berjalan saat aplikasi
+  ditutup dari recents, selama notifikasi "BotDUTA aktif" masih ada. Hentikan bot
+  dari aplikasi (Disconnect / Stop Semua) untuk mematikan sesi bot.
+- Folder data (`filesDir`) dikirim ke `main.js` lewat argv, jadi profil bot &
+  pengaturan **tidak hilang saat update APK**. State recovery (`botduta/data`)
+  juga dicadangkan otomatis sebelum ekstraksi ulang runtime.
+- Password profil disimpan dengan mode file `0600` di folder privat aplikasi.
+  Tetap saja: uninstall aplikasi menghapus semua data, dan APK yang sudah berisi
+  profil jangan dibagikan.
+
+## Yang sudah diverifikasi & batasannya (jujur)
+
+- ✅ Seluruh JavaScript lulus `node --check`; API runtime diuji lokal:
+  CRUD profil, penyimpanan settings + file config engine yang digenerate,
+  toggle fitur, console commands & log streaming, diagnosa jaringan.
+- ✅ Uji end-to-end dengan server Minecraft lokal (protokol 1.20.1): bot bisa
+  `spawn`, AutoLogin selesai, status `CONNECTED`, Attack bisa dinyalakan/dimatikan
+  secara live, chat & `targetServer` sampai ke server, kick memicu
+  `RECONNECTING`, dan Disconnect manual membatalkan reconnect.
+- ⚠️ **Belum** diuji di HP fisik dan belum dibuktikan lolos build GitHub Actions
+  pada versi 0.4.0 ini — smoke test emulator di workflow adalah buktinya.
+  Jangan klaim "pasti bisa" sebelum APK hasil Actions dijalankan di HP target.
+- ⚠️ Stack runtime tetap memakai pin eksperimental Minecraft **26.3**
+  (Mineflayer/protokol commit komunitas dari 0.3.x) dengan gate `runtimeReady`.
+  Server dengan versi lain tetap bisa dicoba lewat deteksi versi otomatis /
+  pilihan versi per bot, tetapi kompatibilitas protokol mengikuti Mineflayer.
+- ⚠️ Auth Microsoft memerlukan alur login akun Microsoft Mineflayer (kode
+  perangkat tampil di Console). Untuk server offline-mode/cracked gunakan
+  Auth **Offline** (default).
+- ⚠️ Beberapa fitur bergantung perilaku server (isi menu shop, lore Magic
+  Fishing Rod, klik inventory). Kode engine v2.13.0 dipertahankan apa adanya;
+  bila di server-mu ada perbedaan format, sesuaikan lewat halaman Config
+  (slot, perintah, pola regex, nama item).
+
+## Struktur penting
+
+```
+app/src/main/assets/index.html          UI aplikasi (semua halaman)
+app/src/main/assets/nodejs-project/
+  main.js                               API lokal + penghubung semua engine
+  botduta/                              engine BotDUTA v2.13.0 (desktop-compatible)
+  package.json                          dependensi runtime yang dipin CI
+app/src/main/java/.../MainActivity.kt       WebView + start service
+app/src/main/java/.../BotRuntimeService.kt  foreground service pemilik Node
+app/src/main/cpp/native-lib.cpp             JNI node::Start
+.github/workflows/build-apk.yml             build APK + smoke test emulator
+```
+
+Gunakan hanya pada server yang mengizinkan bot/otomatisasi dan sesuai aturan server.
