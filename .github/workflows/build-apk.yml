@@ -103,7 +103,12 @@ jobs:
           fi
           test -n "$ASSET_URL" || { echo 'Android runtime ZIP not found in release assets'; exit 1; }
           echo "Downloading Node.js Mobile 24.22.1-0: $ASSET_URL"
-          curl -fL "$ASSET_URL" -o nodejs-mobile-android.zip
+          # PERBAIKAN: file HARUS disimpan dengan nama aslinya. SHA256SUMS
+          # upstream mencantumkan "nodejs-mobile-android-24.22.1-0.zip",
+          # sedangkan versi lama mengunduh sebagai "nodejs-mobile-android.zip"
+          # sehingga `sha256sum -c` gagal: "No such file or directory".
+          RUNTIME_ZIP="nodejs-mobile-android-24.22.1-0.zip"
+          curl -fL "$ASSET_URL" -o "$RUNTIME_ZIP"
           CHECKSUM_URL="$(jq -r '.assets[] | select(.name == "SHA256SUMS") | .browser_download_url' release.json | head -n 1)"
           test -n "$CHECKSUM_URL" || { echo 'SHA256SUMS asset is required; refusing an unverified Node runtime'; exit 1; }
           curl -fsSL "$CHECKSUM_URL" -o SHA256SUMS
@@ -111,7 +116,7 @@ jobs:
           test -s runtime-checksum.txt || { echo 'Runtime archive checksum entry not found'; exit 1; }
           sha256sum -c runtime-checksum.txt
           mkdir node-mobile
-          unzip -q nodejs-mobile-android.zip -d node-mobile
+          unzip -q "$RUNTIME_ZIP" -d node-mobile
           for ABI in arm64-v8a x86_64; do
             LIBNODE="$(find node-mobile -type f -name libnode.so -path "*/$ABI/*" -print -quit)"
             if [ -z "$LIBNODE" ]; then
@@ -170,7 +175,10 @@ jobs:
           test "$(git -C minecraft-data-26.3 rev-parse HEAD)" = '312f3cada17a7d9e2e1a1834fe26f17296163096' || { echo 'Minecraft data source commit mismatch'; exit 1; }
           DATA_DIR="$PROJECT_DIR/app/src/main/assets/nodejs-project/node_modules/minecraft-data/minecraft-data/data"
           test -d "$DATA_DIR" || { echo "minecraft-data package data directory missing"; exit 1; }
-          SRC="minecraft-data-26.3/minecraft-data/data"
+          # PERBAIKAN: di commit pin ini repo suisarbre/minecraft-data
+          # berstruktur "data/..." di root repo (bukan "minecraft-data/data/...").
+          # Path lama selalu gagal di test -f pertama ("Missing pinned file").
+          SRC="minecraft-data-26.3/data"
           for file in dataPaths.json pc/common/versions.json pc/common/features.json pc/26.1/protocol.json pc/26.1/proto.yml pc/latest/proto.yml; do
             test -f "$SRC/$file" || { echo "Missing pinned 26.3 data file: $file"; exit 1; }
             mkdir -p "$DATA_DIR/$(dirname "$file")"
