@@ -360,7 +360,7 @@ function authenticate(bot, options) {
     const registerTemplateCount = countTemplatePasswords(templateFor(options, 'register'))
     const loginTemplateCount = countTemplatePasswords(templateFor(options, 'login'))
 
-    console.log(`[AUTOLOGIN] ${username}: engine ${ENGINE_BUILD} aktif (pola login=${LOGIN_PROMPT_PATTERNS.length} register=${REGISTER_PROMPT_PATTERNS.length} sukses=${SUCCESS_PATTERNS.length}, timeout deteksi=${PROMPT_TIMEOUT}ms, probe maks=${PROBE_MAX_ATTEMPTS}x)`)
+    console.log(`[AUTOLOGIN] ${username}: engine ${ENGINE_BUILD} aktif.`)
 
     const cleanup = () => {
       clearTimeout(timer)
@@ -374,10 +374,6 @@ function authenticate(bot, options) {
       cleanup()
       if (success) console.log(`[AUTOLOGIN] ${username}: autentikasi terkonfirmasi (${method}).`)
       else console.warn(`[AUTOLOGIN] ${username}: autentikasi tidak terkonfirmasi. ${reason || ''}`)
-      // Ringkasan jenis packet yang benar-benar diterima server selama
-      // deteksi: bukti diagnostik saluran mana yang dipakai prompt server.
-      const packetSummary = Object.entries(packetCounts).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([name, count]) => `${name} x${count}`).join(', ')
-      if (packetSummary) console.log(`[AUTOLOGIN] ${username}: paket selama deteksi: ${packetSummary}`)
       resolve({ success, method, reason })
     }
 
@@ -385,7 +381,7 @@ function authenticate(bot, options) {
       clearTimeout(timer)
       timer = setTimeout(() => {
         if (phase === 'detecting') {
-          console.warn(`[AUTOLOGIN] ${username}: tidak ada prompt login/register terdeteksi dalam ${Math.round(ms / 1000)} detik, dianggap tidak perlu autentikasi. Semua pesan selama deteksi tercatat di log atas.`)
+          console.warn(`[AUTOLOGIN] ${username}: tidak ada pesan login terdeteksi dalam ${Math.round(ms / 1000)} detik, dianggap tidak perlu autentikasi.`)
           finish(true, 'not_required')
         }
         else finish(false, phase, message)
@@ -426,9 +422,6 @@ function authenticate(bot, options) {
       if (text === lastSeenText && seenAt - lastSeenAt < 2500) return
       lastSeenText = text
       lastSeenAt = seenAt
-      // Log semua pesan selama fase deteksi agar teks asli server terlihat
-      // di Console bila pola deteksi masih meleset.
-      if (phase === 'detecting') console.log(`[AUTOLOGIN] ${username}: pesan ${source || 'chat'}: ${text.slice(0, 220)}`)
       combinedDisplay = `${combinedDisplay} ${text}`.slice(-2000)
       const searchable = `${text} ${combinedDisplay}`
 

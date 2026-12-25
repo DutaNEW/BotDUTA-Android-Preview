@@ -86,7 +86,7 @@ let logEmitCounter = 0
 
 function emitLog(level, args) {
   const message = util.format(...args)
-  const entry = { seq: ++logSeq, time: new Date().toISOString(), level, message }
+  const entry = { seq: ++logSeq, time: new Date().toISOString(), level, kind: 'log', message }
   logBuffer.push(entry)
   if (logBuffer.length > 1500) logBuffer.splice(0, logBuffer.length - 1500)
   for (const collector of logCollectors) {
@@ -97,14 +97,26 @@ function emitLog(level, args) {
   else if (level === 'warn') originalConsole.warn(`[${clock}] ${message}`)
   else originalConsole.log(`[${clock}] ${message}`)
 
+  appendLogFile(entry)
+}
+
+function appendLogFile(entry) {
   // Salinan persisten (best effort). Diputar bila >2MB agar tidak tumbuh terus.
   try {
-    fs.appendFileSync(consoleLogFile, `${entry.time} [${level.toUpperCase()}] ${message}\n`)
+    fs.appendFileSync(consoleLogFile, `${entry.time} [${entry.level.toUpperCase()}] ${entry.message}\n`)
     if (++logEmitCounter % 200 === 0) {
       const stat = fs.statSync(consoleLogFile)
       if (stat.size > 2 * 1024 * 1024) fs.writeFileSync(consoleLogFile, '')
     }
   } catch (_) {}
+}
+
+function pushChatEntry(username, text) {
+  if (!text) return
+  const entry = { seq: ++logSeq, time: new Date().toISOString(), level: 'chat', kind: 'chat', bot: username, message: `[${username}] ${text}` }
+  logBuffer.push(entry)
+  if (logBuffer.length > 1500) logBuffer.splice(0, logBuffer.length - 1500)
+  appendLogFile(entry)
 }
 console.log = (...args) => emitLog('info', args)
 console.info = (...args) => emitLog('info', args)
@@ -951,6 +963,7 @@ async function runConnection(entry, profile) {
       entry.chatHistory.push({ time: new Date().toISOString(), text })
       if (entry.chatHistory.length > 200) entry.chatHistory.splice(0, entry.chatHistory.length - 200)
       entry.lastChat = text
+      pushChatEntry(bot.username, text)
       if (isImportantChat(message)) await sendWebhook('💬 Important Chat', `Bot: ${bot.username}\n\n${String(message)}`, 10181046)
     })
     bot.on('health', () => { entry.health = bot.health; entry.food = bot.food })

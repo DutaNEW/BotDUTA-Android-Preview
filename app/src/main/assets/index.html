@@ -95,6 +95,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outli
 .logline{font-size:11px;line-height:1.55;padding:2px 0;border-bottom:1px solid #16241A;word-break:break-word;white-space:pre-wrap}
 .logline .lt{color:#6E8A6E}.logline.lvl-error{color:#ff9aa8}.logline.lvl-warn{color:#f6c97a}.logline.lvl-info{color:#CBE8C8}
 .logline .cmd{color:var(--blue);font-weight:700}
+.logline.lvl-chat{color:#D8F3C8}
+.logline .chat-user{color:#8FE388;font-weight:700}
+.logtabs{display:flex;gap:8px;margin-top:14px}
+.logtabs .btn{flex:1}
+.logtabs .btn.active{background:var(--blue);border-color:var(--blue);color:#FFFFFF;font-weight:800}
+.log-panel[hidden]{display:none!important}
 .quickrow{display:flex;gap:7px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;margin:10px 0;scrollbar-width:none}
 .quickrow::-webkit-scrollbar{display:none}
 .quickrow .btn{font-family:ui-monospace,Menlo,monospace;font-size:11px;padding:8px 11px;flex:0 0 auto;min-height:38px}
@@ -234,8 +240,12 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 <section id="console" class="page">
   <div class="eyebrow">Catatan bot</div><div class="heading">Log</div>
   <div class="sub">Catatan bot dari HP.</div>
+  <div class="logtabs" role="tablist" aria-label="Tampilan catatan">
+    <button type="button" class="btn active" id="tabLog" onclick="setConsoleView('log')">Log mesin</button>
+    <button type="button" class="btn" id="tabChat" onclick="setConsoleView('chat')">Chat Minecraft</button>
+  </div>
   <div class="toolbar">
-    <select id="consoleBotFilter" class="ctl" onchange="applyLogFilter()" aria-label="Filter bot console">
+    <select id="consoleBotFilter" class="ctl" onchange="applyLogFilter()" aria-label="Pilih bot">
       <option value="">Semua bot</option>
     </select>
     <label class="checkrow" for="chkAutoscroll"><input type="checkbox" id="chkAutoscroll" checked> Ikuti log</label>
@@ -244,6 +254,7 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
   </div>
   <div class="console-box" id="consoleLog" style="margin-top:10px"></div>
 
+  <div class="log-panel" data-view="log">
   <div class="quickrow">
     <button class="btn" onclick="runQuick('help')">help</button>
     <button class="btn" onclick="runQuick('list')">list</button>
@@ -259,11 +270,13 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
     <button class="btn" onclick="runQuick('mcstop all')">mcstop all</button>
     <button class="btn" onclick="runQuick('start all')">start all</button>
   </div>
-  <div class="cmdrow"><input id="consoleInput" class="ctl" aria-label="Perintah console" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tulis perintah di sini. Contoh: fish DutaNEKO"
+  <div class="cmdrow"><input id="consoleInput" class="ctl" aria-label="Perintah log" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Tulis perintah di sini. Contoh: fish DutaNEKO"
       onkeydown="if(event.key==='Enter'){sendConsoleCommand()}">
     <button class="btn primary" style="padding:12px 16px" onclick="sendConsoleCommand()">Kirim</button>
   </div>
 
+  </div>
+  <div class="log-panel" data-view="chat" hidden>
   <div class="config-card" style="margin-top:16px">
     <h3>Chat cepat ke bot</h3>
     <p>Kirim pesan ke server.</p>
@@ -274,7 +287,8 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
     </div>
   </div>
 
-  <details class="config-card">
+  </div>
+  <details class="config-card log-panel" data-view="log">
     <summary>Daftar perintah log</summary>
     <div class="notice" style="margin-top:10px">start &lt;bot|all&gt; — hubungkan bot
 stop &lt;bot|all&gt; — berhenti dan jangan menyambung lagi
@@ -788,26 +802,47 @@ async function toggleStorage(control){
 }
 
 /* ---------- Console & Logs ---------- */
+let consoleView='log';
+function isChatEntry(e){return !!e&&(e.kind==='chat'||e.level==='chat')}
 function logLineClass(level){
+  if(level==='chat')return 'lvl-chat';
   if(level==='error')return 'lvl-error';
   if(level==='warn')return 'lvl-warn';
   return 'lvl-info';
 }
 function logMatchesFilter(entry){
+  if(consoleView==='chat'&&!isChatEntry(entry))return false;
+  if(consoleView==='log'&&isChatEntry(entry))return false;
   const f=document.getElementById('consoleBotFilter');
   const user=f?f.value:'';
   if(!user)return true;
+  if(entry.bot)return entry.bot===user;
   return entry.message.includes('['+user+']')||entry.message.includes(user);
+}
+function setConsoleView(view){
+  consoleView=view==='chat'?'chat':'log';
+  const tabLog=document.getElementById('tabLog');
+  const tabChat=document.getElementById('tabChat');
+  if(tabLog)tabLog.classList.toggle('active',consoleView==='log');
+  if(tabChat)tabChat.classList.toggle('active',consoleView==='chat');
+  document.querySelectorAll('.log-panel').forEach(el=>{el.hidden=el.dataset.view!==consoleView});
+  applyLogFilter();
 }
 function appendLogToDom(entry){
   if(!logMatchesFilter(entry))return;
   const box=document.getElementById('consoleLog');
   if(!box)return;
+  const ph=box.querySelector('.log-empty'); if(ph)ph.remove();
   const div=document.createElement('div');
   div.className='logline '+logLineClass(entry.level);
   const clock=(entry.time||'').slice(11,19);
   const isCmd=entry.message.startsWith('[CONSOLE] >');
-  div.innerHTML='<span class="lt">'+esc(clock)+'</span> '+(isCmd?'<span class="cmd">'+esc(entry.message)+'</span>':esc(entry.message));
+  let body=esc(entry.message);
+  if(isChatEntry(entry)){
+    const m=entry.message.match(/^\[([^\]]+)\]\s*(.*)$/s);
+    if(m)body='<span class="chat-user">['+esc(m[1])+']</span> '+esc(m[2]);
+  }
+  div.innerHTML='<span class="lt">'+esc(clock)+'</span> '+(isCmd?'<span class="cmd">'+esc(entry.message)+'</span>':body);
   box.appendChild(div);
   while(box.children.length>900)box.removeChild(box.firstChild);
   const auto=document.getElementById('chkAutoscroll');
@@ -818,6 +853,7 @@ function applyLogFilter(){
   if(!box)return;
   box.innerHTML='';
   for(const e of logsMemory)appendLogToDom(e);
+  if(!box.children.length)box.innerHTML='<div class="logline '+(consoleView==='chat'?'lvl-chat':'lvl-info')+' log-empty">'+(consoleView==='chat'?'Belum ada chat. Chat dari server muncul di sini.':'Belum ada catatan.')+'</div>';
   scrollConsoleToBottom();
 }
 function scrollConsoleToBottom(){
@@ -830,8 +866,9 @@ function clearLogView(){
   toast('Tampilan catatan dibersihkan');
 }
 function copyLogs(){
-  const text=logsMemory.map(e=>(e.time||'').slice(11,19)+' ['+(e.level||'info').toUpperCase()+'] '+e.message).join('\n');
-  const done=()=>toast('Catatan disalin, '+logsMemory.length+' baris');
+  const rows=logsMemory.filter(e=>logMatchesFilter(e));
+  const text=rows.map(e=>(e.time||'').slice(11,19)+' ['+(e.level||'info').toUpperCase()+'] '+e.message).join('\n');
+  const done=()=>toast('Catatan disalin, '+rows.length+' baris');
   if(navigator.clipboard&&navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(done).catch(()=>{fallbackCopy(text);done()});
   }else{fallbackCopy(text);done()}
@@ -860,7 +897,9 @@ async function fetchLogs(){
 function renderActivity(){
   const el=document.getElementById('activityList');
   if(!el||!logsMemory.length)return;
-  const last=[...logsMemory].slice(-6).reverse();
+  const usable=logsMemory.filter(e=>!isChatEntry(e));
+  if(!usable.length)return;
+  const last=usable.slice(-6).reverse();
   el.innerHTML=last.map(e=>{
     const cls=e.level==='error'?'err':(e.level==='warn'?'warn':'ok');
     return '<div class="log"><span class="time">'+esc((e.time||'').slice(11,16))+'</span><span class="'+cls+'">'+esc(e.message.slice(0,220))+'</span></div>';
