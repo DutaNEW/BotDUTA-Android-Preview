@@ -367,10 +367,26 @@ jobs:
             if [ $((i % 30)) -eq 0 ]; then
               echo "[smoke] diagnostics belum siap (percobaan $i/240, pid=$(adb shell pidof site.serbatools.botduta 2>/dev/null || echo none))"
               adb logcat -d -s BotDUTA:I AndroidRuntime:E | tail -20
+              adb shell run-as site.serbatools.botduta tail -20 files/botduta-console.log 2>/dev/null || echo '[smoke] botduta-console.log belum ada (runtime belum menulis log)'
             fi
             sleep 2
           done
-          test -s runtime-diagnostics.json || { echo '--- BotDUTA/AndroidRuntime logcat ---'; adb logcat -d -s BotDUTA:I AndroidRuntime:E; echo '--- logcat tail ---'; adb logcat -d | tail -200; echo 'Runtime API did not start on emulator'; exit 1; }
+          test -s runtime-diagnostics.json || {
+            echo '--- isi filesDir (via run-as) ---'
+            adb shell run-as site.serbatools.botduta ls -la files 2>/dev/null || echo '(run-as tidak tersedia)'
+            echo '--- botduta-console.log (log JS runtime) ---'
+            adb shell run-as site.serbatools.botduta tail -200 files/botduta-console.log 2>/dev/null || echo '(botduta-console.log belum ada)'
+            echo '--- logcat BotDUTA/AndroidRuntime ---'
+            adb logcat -d -s BotDUTA:I AndroidRuntime:E
+            echo '--- logcat berdasarkan PID aplikasi ---'
+            PID="$(adb shell pidof site.serbatools.botduta 2>/dev/null || echo none)"
+            echo "pid=$PID"
+            if [ "$PID" != "none" ]; then adb logcat -d --pid="$PID" | tail -200; fi
+            echo '--- logcat tail ---'
+            adb logcat -d | tail -200
+            echo 'Runtime API did not start on emulator'
+            exit 1
+          }
           cat runtime-diagnostics.json
           jq -e '.runtimeReady == true and .node == "v24.22.1" and .nodeMobile == "24.22.1-0" and .minecraftData26_3.protocolVersion == 777 and .pinsVerified == true and .lockfileVerified == true' runtime-diagnostics.json
           EOS
