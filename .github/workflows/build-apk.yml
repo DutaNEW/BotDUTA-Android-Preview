@@ -258,6 +258,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # Pengaman: flag standar C++ dari CMake posisinya terakhir dan
+      # mengalahkan cppFlags Gradle. Bila salah satu file (CMakeLists.txt
+      # atau build.gradle.kts) tertinggal di C++17, build native gagal
+      # dengan 20 error V8 yang membingungkan. Langkah ini gagal lebih
+      # dulu dengan pesan yang menunjuk file persisnya.
+      - name: Verify C++20 configuration (both files)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CMAKE_FILE="$PROJECT_DIR/app/src/main/cpp/CMakeLists.txt"
+          GRADLE_FILE="$PROJECT_DIR/app/build.gradle.kts"
+          echo "CMakeLists.txt:"; grep -n "CXX_STANDARD\|cxx_std" "$CMAKE_FILE" || true
+          echo "build.gradle.kts:"; grep -n "std=c++" "$GRADLE_FILE" || true
+          FAILED=0
+          grep -Eq "CMAKE_CXX_STANDARD[[:space:]]+17([^0-9]|$)" "$CMAKE_FILE" && { echo "ERROR: $CMAKE_FILE masih C++17 — ganti file ini dari ZIP terbaru."; FAILED=1; }
+          grep -Eq "cxx_std_17" "$CMAKE_FILE" && { echo "ERROR: $CMAKE_FILE memakai cxx_std_17 — ganti file ini dari ZIP terbaru."; FAILED=1; }
+          grep -Eq -- "-std=c\+\+17" "$GRADLE_FILE" && { echo "ERROR: $GRADLE_FILE masih -std=c++17 — ganti file ini dari ZIP terbaru."; FAILED=1; }
+          grep -Eq "CMAKE_CXX_STANDARD[[:space:]]+20([^0-9]|$)" "$CMAKE_FILE" || { echo "ERROR: $CMAKE_FILE tidak menyetel C++20 — ganti file ini dari ZIP terbaru."; FAILED=1; }
+          if [ "$FAILED" -ne 0 ]; then exit 1; fi
+          echo "C++20 terkonfigurasi di kedua file."
+
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
         working-directory: ${{ env.PROJECT_DIR }}
