@@ -27,7 +27,7 @@ dan dipanggil oleh aplikasi.
 | Smart / Auto Reconnect (jeda 5→10→20→40→60 dtk) | Otomatis, bisa diatur di Config |
 | Recovery / Resume fitur setelah reconnect | Otomatis (state per username) |
 | Auto Attack (mob farm, pilihan senjata otomatis) | Halaman Fitur (per bot) + console `attack` |
-| Auto Fishing + Fish Pellet (Magic Fishing Rod) | Halaman Fitur + console `fish` |
+| Auto Fishing vanilla (lempar rod, ambil ikan) | Halaman Fitur + console `fish` |
 | Macro Quantum Storage (`/sell all`) | Halaman Fitur + console `mc` |
 | Auto Buy Iron Golem Spawner (`/shard` + shop) | Halaman Fitur + console `autobuy` |
 | Auto Storage (Chest/Barrel/Shulker, hitung isi container) | Otomatis sebagai bagian Auto Buy; sakelarnya di halaman Fitur |
@@ -174,10 +174,10 @@ WebView UI (assets/index.html)
 - ⚠️ Auth Microsoft memerlukan alur login akun Microsoft Mineflayer (kode
   perangkat tampil di Console). Untuk server offline-mode/cracked gunakan
   Auth **Offline** (default).
-- ⚠️ Beberapa fitur bergantung perilaku server (isi menu shop, lore Magic
-  Fishing Rod, klik inventory). Kode engine v2.13.0 dipertahankan apa adanya;
-  bila di server-mu ada perbedaan format, sesuaikan lewat halaman Config
-  (slot, perintah, pola regex, nama item).
+- ⚠️ Beberapa fitur bergantung perilaku server (isi menu shop, klik
+  inventory). Auto Fishing kini vanilla biasa: pegang fishing rod, lempar,
+  tunggu ikan, ulangi — tanpa umpan; fitur tersembunyi lain tetap
+  disembunyikan sampai diubah/diuji satu per satu.
 
 ## AutoLogin: probe aktif + deteksi pasif (r8)
 

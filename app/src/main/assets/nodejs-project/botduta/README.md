@@ -41,14 +41,12 @@ Pola deteksi pesan dan format perintah global dapat diubah di `features/autologi
 4. Jalankan `npm install`.
 5. Jalankan `npm start`.
 
-## Auto Fishing + Fish Pellet
-Auto Fishing dijalankan manual melalui console untuk bot tertentu atau semua bot. Sistem khusus ini mengenali Fish Pellet dengan item ID `brown_dye` dan Fishing Rod dengan item ID `fishing_rod`.
+## Auto Fishing vanilla
+Auto Fishing memakai `fishing_rod` vanilla biasa dari inventory: bot memasang rod di tangan, melempar dengan `bot.fish()`, menunggu ikan menyambar, lalu mengulang. Tidak ada umpan, Fish Pellet, klik inventory, atau rod plugin yang dibutuhkan.
 
-Sebelum memancing, bot akan mencari kedua item di inventory, melakukan klik kiri pada slot Fish Pellet untuk mengambilnya, lalu klik kiri pada slot Fishing Rod untuk memasangkan umpan. Setelah itu bot equip Fishing Rod dan menjalankan siklus `bot.fish()` Mineflayer.
+Konfigurasi di `features/fishing/config.js`: `enabled`, `rodName` (default `fishing_rod`), `retryDelay`, `actionDelay`, `castTimeoutMs` (batas satu cast, 0 = tanpa batas), dan `maxCastFailures` (batas gagal berurutan, 0 = tanpa batas). Fitur dapat dinyalakan/dimatikan secara global melalui `config/features.config.js` (`autoFishing`).
 
-Pastikan Fish Pellet dan Fishing Rod berada di inventory pemain (bukan di chest), dan server menerima interaksi klik inventory tersebut. Bot hanya mencoba memasang bait sekali setiap sesi Auto Fishing agar tidak terus-menerus memindahkan item. Jika server menggunakan nama internal item berbeda, ubah `baitName` atau `rodName` di `features/fishing/config.js`.
-
-Konfigurasi tersedia di `features/fishing/config.js`: `enabled`, `rodName`, `baitName`, `baitDisplayName`, `attachBait`, `retryDelay`, `noRodRetryDelay`, `noBaitRetryDelay`, `actionDelay`, dan `inventoryClickDelay`. Fitur dapat dinyalakan/dimatikan secara global melalui `config/features.config.js` (`autoFishing`).
+Posisikan bot menghadap air agar bobber vanilla mendarat di air. Jika rod hilang/patah atau cast gagal berurutan sampai batas, Auto Fishing berhenti aman; perbaiki posisi/rod lalu jalankan kembali perintah `fish`.
 
 ## Console
 - `say <bot|all> <message>`
@@ -72,34 +70,9 @@ Nama bot pada perintah harus sama persis dengan username di `bots.js`.
 
 Gunakan hanya pada server yang mengizinkan bot/otomatisasi dan sesuai aturan server.
 
-## Smart Auto Fishing (v2.5)
+## Auto Fishing vanilla — catatan perombakan
 
-Auto Fishing membaca lore Magic Fishing Rod dari data item Mineflayer (bukan OCR):
-- `Bait: 56/64 Fish Pellet` dibaca sebagai 56 pellet tersisa.
-- `Durability: 62 / 64` dibaca sebagai 62 durability tersisa dari lore rod.
-- Setelah setiap hasil tangkapan, bot memperbarui pembacaan bait dan durability.
-- Saat bait mencapai `0`, bot mengambil `brown_dye` (Fish Pellet) dari inventory dan melakukan klik kiri pada slot Fishing Rod untuk memuat semua bait (maksimal 64), lalu memeriksa ulang lore.
-- Saat durability mencapai `0`, bot menghentikan Auto Fishing. Peringatan awal dapat diatur di `features/fishing/config.js` (`durabilityWarningAt`, default 10).
-
-Perintah tetap `fish all`, `fish <namaBot>`, `fishstop all`, dan `fishstop <namaBot>`.
-
-Catatan: pembacaan lore bergantung pada apakah server mengirim lore sebagai NBT/component ke Mineflayer. Perlu uji langsung di server untuk memastikan format metadata HAMA UNIVERSE terbaca dan klik kiri memuat bait seperti tooltip server.
-
-
-## Smart Auto Fishing v2.7 — Empty Bait & Safe Stop
-
-Perbaikan berdasarkan metadata Magic Fishing Rod dari server HAMA/Slimefun:
-- Membaca `magicfishing:bait-count` langsung dari `PublicBukkitValues`.
-- Jika tag `magicfishing:bait-count` dihapus server saat umpan habis, rod dikenali melalui `slimefun:slimefun_item = MF_MAGIC_ROD` dan jumlah bait dianggap `0`.
-- Saat bait `0`, bot mencoba mengisi ulang menggunakan Fish Pellet (`brown_dye`) dengan klik kiri, lalu memverifikasi jumlah bait dari inventory.
-- Jika Fish Pellet tidak tersedia, pengisian gagal, atau bait tidak dapat diverifikasi, Auto Fishing dihentikan agar tidak mengulang pesan/error atau memancing tanpa umpan.
-- Jika Fishing Rod tidak ditemukan/patah, Auto Fishing dihentikan.
-- Jika durability mencapai `0`, Auto Fishing dihentikan. Peringatan durability rendah tetap tersedia.
-
-Setelah menaruh Fish Pellet dan memperbaiki/mengganti rod, jalankan kembali `fish <namaBot>` atau `fish all`.
-
-Catatan pengujian: pemeriksaan sintaks, parsing metadata NBT contoh, kondisi bait tag hilang, durability, dan integritas ZIP telah diuji lokal. Pengisian bait melalui klik inventory serta perilaku memancing tetap perlu dikonfirmasi langsung di server.
-
+Fitur fishing lama awalnya dibuat untuk plugin khusus berbait (Magic Fishing Rod + Fish Pellet). Sekarang Auto Fishing diganti ke perilaku vanilla biasa: lempar rod, dapatkan ikan, ulangi — tanpa memasang umpan apa pun.
 
 ## v2.8.0 – AutoAuth HAMA UNIVERSE
 

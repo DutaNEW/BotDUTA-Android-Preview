@@ -194,15 +194,10 @@ function defaultSettings() {
     fishing: {
       enabled: true,
       rodName: 'fishing_rod',
-      baitName: 'brown_dye',
-      baitDisplayName: 'Fish Pellet',
       retryDelay: 5000,
       actionDelay: 1000,
-      inventoryClickDelay: 350,
-      inventoryUpdateDelay: 1200,
-      attachBait: true,
-      durabilityWarningAt: 10,
-      durabilityStopAt: 0
+      castTimeoutMs: 60000,
+      maxCastFailures: 5
     },
     macro: {
       enabled: true,
@@ -384,15 +379,10 @@ function sanitizeSettings(raw) {
     fishing: {
       enabled: asBool(fish.enabled, d.fishing.enabled),
       rodName: asStr(fish.rodName, d.fishing.rodName),
-      baitName: asStr(fish.baitName, d.fishing.baitName),
-      baitDisplayName: asStr(fish.baitDisplayName, d.fishing.baitDisplayName),
       retryDelay: asNum(fish.retryDelay, d.fishing.retryDelay, 100, 300000),
       actionDelay: asNum(fish.actionDelay, d.fishing.actionDelay, 0, 60000),
-      inventoryClickDelay: asNum(fish.inventoryClickDelay, d.fishing.inventoryClickDelay, 0, 60000),
-      inventoryUpdateDelay: asNum(fish.inventoryUpdateDelay, d.fishing.inventoryUpdateDelay, 0, 60000),
-      attachBait: asBool(fish.attachBait, d.fishing.attachBait),
-      durabilityWarningAt: Math.round(asNum(fish.durabilityWarningAt, d.fishing.durabilityWarningAt, 0, 10000)),
-      durabilityStopAt: Math.round(asNum(fish.durabilityStopAt, d.fishing.durabilityStopAt, 0, 10000))
+      castTimeoutMs: Math.round(asNum(fish.castTimeoutMs, d.fishing.castTimeoutMs, 0, 300000)),
+      maxCastFailures: Math.round(asNum(fish.maxCastFailures, d.fishing.maxCastFailures, 0, 100))
     },
     macro: {
       enabled: asBool(mac.enabled, d.macro.enabled),

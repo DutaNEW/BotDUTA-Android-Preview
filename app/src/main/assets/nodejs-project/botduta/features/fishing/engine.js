@@ -2,158 +2,185 @@ const config = require('./config')
 const { delay } = require('../../utils/delay')
 const stateManager = require('../../core/state-manager')
 
+// ---------------------------------------------------------------------------
+// Auto Fishing vanilla
+//
+// Perilaku Minecraft vanilla biasa: bot memegang fishing rod dari inventory,
+// melempar cast dengan bot.fish(), menunggu ikan menyambar, lalu mengulang.
+// Tidak ada umpan, bait, tooltip, atau identitas rod plugin yang dibutuhkan.
+//
+// castTimeoutMs hanya pengaman bila satu cast menggantung (misalnya bobber
+// mendarat di darat sehingga tidak pernah ada sambaran). Bila timeout sampai
+// dan tidak ada item masuk inventory, cast itu dihitung gagal lalu diulang.
+// Setelah maxCastFailures gagal berurutan, Auto Fishing berhenti aman.
+// ---------------------------------------------------------------------------
+
 function isUsable(bot) {
   return Boolean(bot && bot._client && !bot._client.ended)
 }
 
-function findItem(bot, name) {
-  return bot.inventory.items().find(item => item.name === name)
+function rodItemName() {
+  const name = String(config.rodName || 'fishing_rod').trim()
+  return name || 'fishing_rod'
+}
+
+function castTimeoutMs() {
+  const value = Number(config.castTimeoutMs)
+  if (Number.isFinite(value) && value >= 0) return value
+  return 60000
+}
+
+function maxCastFailures() {
+  const value = Number(config.maxCastFailures)
+  return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 5
+}
+
+function retryDelayMs() {
+  const value = Number(config.retryDelay)
+  return Number.isFinite(value) && value >= 0 ? value : 5000
+}
+
+function actionDelayMs() {
+  const value = Number(config.actionDelay)
+  return Number.isFinite(value) && value >= 0 ? value : 1000
 }
 
 function findRod(bot) {
-  return findItem(bot, config.rodName)
+  if (!bot || !bot.inventory || typeof bot.inventory.items !== 'function') return null
+  const name = rodItemName()
+  return bot.inventory.items().find(item => item && item.name === name) || null
 }
 
-function findBait(bot) {
-  return findItem(bot, config.baitName)
+function inventorySnapshot(bot) {
+  const snapshot = new Map()
+  if (!bot || !bot.inventory || typeof bot.inventory.items !== 'function') return snapshot
+  for (const item of bot.inventory.items()) {
+    if (!item || !item.name) continue
+    snapshot.set(item.name, (snapshot.get(item.name) || 0) + (Number(item.count) || 1))
+  }
+  return snapshot
 }
 
-function unwrap(value) {
-  let current = value
-  while (current && typeof current === 'object' && Object.prototype.hasOwnProperty.call(current, 'value')) {
-    current = current.value
-  }
-  return current
-}
-
-function collectStrings(value, output = []) {
-  if (value == null) return output
-  if (typeof value === 'string') {
-    output.push(value)
-    try {
-      const parsed = JSON.parse(value)
-      if (parsed && typeof parsed === 'object') collectStrings(parsed, output)
-    } catch (_) {}
-    return output
-  }
-  if (Array.isArray(value)) {
-    for (const entry of value) collectStrings(entry, output)
-    return output
-  }
-  if (typeof value === 'object') {
-    if (typeof value.text === 'string') output.push(value.text)
-    for (const [key, entry] of Object.entries(value)) {
-      if (key !== 'text') collectStrings(entry, output)
+function summarizeDiff(before, after) {
+  let gained = 0
+  let lost = 0
+  const gainedKeys = []
+  const gainedParts = []
+  const keys = new Set([...before.keys(), ...after.keys()])
+  for (const key of keys) {
+    const delta = (after.get(key) || 0) - (before.get(key) || 0)
+    if (delta > 0) {
+      gained += delta
+      gainedKeys.push(key)
+      gainedParts.push(`${key} x${delta}`)
+    } else if (delta < 0) {
+      lost += -delta
     }
   }
-  return output
+  return { gained, lost, gainedKeys, gainedParts }
 }
 
-function getLoreLines(item) {
-  const lines = []
-  const root = unwrap(item && item.nbt)
-  const display = root && unwrap(root.display)
-  const lore = display && display.Lore
-  if (lore) collectStrings(unwrap(lore), lines)
-
-  const components = item && item.components
-  if (components) {
-    for (const [key, value] of Object.entries(components)) {
-      if (/lore/i.test(key)) collectStrings(value, lines)
-    }
-  }
-  return lines
+async function deactivateQuietly(bot) {
+  try {
+    if (bot && typeof bot.deactivateItem === 'function') await bot.deactivateItem()
+  } catch (_) {}
 }
 
-function getNbtValue(node) {
-  return unwrap(node)
+function registerStopWaiter(bot, resolve) {
+  if (!bot._fishingStopWaiters) bot._fishingStopWaiters = new Set()
+  bot._fishingStopWaiters.add(resolve)
+  return () => bot._fishingStopWaiters.delete(resolve)
 }
 
-function isMagicRod(item) {
-  if (!item) return false
-  const root = getNbtValue(item.nbt)
-  const publicValues = root && getNbtValue(root.PublicBukkitValues)
-  const slimefunId = publicValues && getNbtValue(publicValues['slimefun:slimefun_item'])
-  if (slimefunId === 'MF_MAGIC_ROD') return true
-
-  const nameData = root && root.display && getNbtValue(root.display)
-  const rawName = (item.customName || (nameData && nameData.Name))
-  if (typeof rawName === 'string' && /Magic Fishing Rod/i.test(rawName)) return true
-  return getLoreLines(item).some(line => /Catches Minecraft and Slimefun resource fish/i.test(line))
+function wakeFishing(bot) {
+  if (!bot || !bot._fishingStopWaiters) return
+  for (const resolve of [...bot._fishingStopWaiters]) {
+    try { resolve() } catch (_) {}
+  }
+  bot._fishingStopWaiters.clear()
 }
 
-function readBaitCount(item) {
-  const root = getNbtValue(item && item.nbt)
-  const publicValues = root && getNbtValue(root.PublicBukkitValues)
-  const baitTag = publicValues && publicValues['magicfishing:bait-count']
-  if (baitTag !== undefined && baitTag !== null) {
-    const value = getNbtValue(baitTag)
-    const count = Number(value)
-    return Number.isFinite(count) && count >= 0 ? count : null
-  }
-
-  // HAMA/Slimefun removes bait-count from PublicBukkitValues when the rod is empty.
-  // Only treat a missing tag as zero when the Slimefun Magic Rod identity is confirmed.
-  return isMagicRod(item) ? 0 : null
+async function equipRod(bot, rod) {
+  const held = bot.heldItem
+  if (held && held.name === rod.name && held.slot === rod.slot) return
+  await bot.equip(rod, 'hand')
+  await delay(actionDelayMs())
 }
 
-function readDurability(item) {
-  const raw = item && (item.rawItem || item)
-  const max = Number(item && item.maxDurability != null ? item.maxDurability : raw && raw.maxDurability)
-  const used = Number(item && item.durabilityUsed != null ? item.durabilityUsed : raw && raw.durabilityUsed)
-  if (!Number.isFinite(max) || max <= 0 || !Number.isFinite(used) || used < 0) {
-    return { remaining: null, max: null }
+async function fishOnce(bot) {
+  const rod = findRod(bot)
+  if (!rod) {
+    const err = new Error('Fishing rod tidak ditemukan di inventory.')
+    err.code = 'FISH_NO_ROD'
+    throw err
   }
-  return { remaining: Math.max(0, max - used), max }
-}
+  if (typeof bot.fish !== 'function') throw new Error('Mineflayer bot.fish() tidak tersedia.')
 
-function readRodStats(item) {
-  if (!item) return { bait: null, baitMax: null, durability: null, durabilityMax: null, lore: [] }
-  const lore = getLoreLines(item)
-  const text = lore.join('\n')
-  const baitMatch = text.match(/Bait\s*:\s*(\d+)\s*\/\s*(\d+)\s*Fish\s*Pellet/i)
-  const nbtBait = readBaitCount(item)
-  const bait = nbtBait !== null ? nbtBait : (baitMatch ? Number(baitMatch[1]) : null)
-  const durabilityMatch = text.match(/Durability\s*:\s*(\d+)\s*\/\s*(\d+)/i)
-  const durabilityData = readDurability(item)
-  return {
-    bait,
-    baitMax: baitMatch ? Number(baitMatch[2]) : (bait !== null ? 64 : null),
-    durability: durabilityData.remaining !== null ? durabilityData.remaining : (durabilityMatch ? Number(durabilityMatch[1]) : null),
-    durabilityMax: durabilityData.max !== null ? durabilityData.max : (durabilityMatch ? Number(durabilityMatch[2]) : null),
-    lore
+  await equipRod(bot, rod)
+  if (!isUsable(bot)) {
+    const err = new Error('Bot terputus sebelum cast.')
+    err.code = 'FISH_STOPPED'
+    throw err
   }
-}
 
-async function attachBait(bot, rod) {
-  if (!config.attachBait || !rod) return false
-  const bait = findBait(bot)
-  if (!bait) {
-    console.error(`[${bot.username}] Fish Pellet tidak ditemukan. Auto Fishing dihentikan; masukkan Fish Pellet lalu jalankan fish kembali.`)
-    return false
-  }
-  if (typeof bot.clickWindow !== 'function') throw new Error('Mineflayer clickWindow tidak tersedia.')
+  const before = inventorySnapshot(bot)
 
-  if (bait.slot === rod.slot) throw new Error('Slot Fish Pellet dan Fishing Rod terdeteksi sama.')
-  console.log(`[${bot.username}] Mengisi Fish Pellet: slot ${bait.slot} -> Fishing Rod slot ${rod.slot} (klik kiri).`)
-  await bot.clickWindow(bait.slot, 0, 0)
-  await delay(config.inventoryClickDelay)
-  if (!isUsable(bot) || !bot.fishingRunning) return false
-  await bot.clickWindow(rod.slot, 0, 0)
-  await delay(config.inventoryUpdateDelay)
+  let fishPromise
+  try {
+    fishPromise = Promise.resolve(bot.fish())
+  } catch (err) {
+    fishPromise = Promise.reject(err)
+  }
+  let fishError = null
+  const fishBranch = fishPromise.then(
+    () => 'caught',
+    err => { fishError = err; return 'error' }
+  )
 
-  const updatedRod = findRod(bot)
-  const stats = readRodStats(updatedRod)
-  if (stats.bait !== null && stats.bait > 0) {
-    console.log(`[${bot.username}] Bait berhasil diisi: ${stats.bait}/${stats.baitMax || 64}.`)
-    return true
+  const branches = [fishBranch]
+  let timeoutId = null
+  const timeout = castTimeoutMs()
+  if (timeout > 0) {
+    branches.push(new Promise(resolve => {
+      timeoutId = setTimeout(() => resolve('timeout'), timeout)
+    }))
   }
-  if (stats.bait === 0) {
-    console.error(`[${bot.username}] Pengisian Fish Pellet belum berhasil; bait masih 0. Auto Fishing dihentikan agar tidak mengulang klik tanpa hasil.`)
-  } else {
-    console.error(`[${bot.username}] Pengisian sudah diklik, tetapi jumlah bait tidak dapat diverifikasi. Auto Fishing dihentikan demi keamanan.`)
+
+  let resolveStop
+  const stopBranch = new Promise(resolve => { resolveStop = resolve })
+  branches.push(stopBranch.then(() => 'stopped'))
+  const unregisterStop = registerStopWaiter(bot, resolveStop)
+
+  let result
+  try {
+    result = await Promise.race(branches)
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId)
+    unregisterStop()
   }
-  return false
+
+  const after = inventorySnapshot(bot)
+  const diff = summarizeDiff(before, after)
+
+  if (result === 'stopped') {
+    await deactivateQuietly(bot)
+    return { outcome: 'stopped', via: 'stopped', diff }
+  }
+
+  if (result === 'timeout') {
+    await deactivateQuietly(bot)
+    if (diff.gained > 0) return { outcome: 'caught', via: 'timeout-diff', diff }
+    const err = new Error(`Cast vanilla tidak selesai dalam ${timeout} ms dan tidak ada ikan masuk inventory.`)
+    err.code = 'FISH_CAST_TIMEOUT'
+    throw err
+  }
+
+  if (result === 'error') {
+    if (diff.gained > 0) return { outcome: 'caught', via: 'error-diff', diff }
+    throw fishError || new Error('Cast vanilla gagal.')
+  }
+
+  return { outcome: 'caught', via: 'vanilla-fish', diff }
 }
 
 async function startFishing(bot) {
@@ -163,113 +190,68 @@ async function startFishing(bot) {
 
   bot.fishingRunning = true
   stateManager.setFeature(bot.username, 'fishing', true)
-  bot.fishingDurabilityWarningShown = false
-  console.log(`[${bot.username}] Smart Auto Fishing v2.7 dimulai.`)
+  console.log(`[${bot.username}] Auto Fishing vanilla dimulai. Rod: ${rodItemName()}.`)
 
-  ;(async () => {
+  try {
+    let failedCasts = 0
     while (bot.fishingRunning && isUsable(bot)) {
       try {
-        let rod = findRod(bot)
-        if (!rod) {
-          console.error(`[${bot.username}] Fishing Rod tidak ditemukan atau patah. Auto Fishing dihentikan.`)
-          bot.fishingRunning = false
-          break
+        const cast = await fishOnce(bot)
+        if (cast.outcome === 'stopped' || !bot.fishingRunning) break
+
+        failedCasts = 0
+        if (cast.diff && cast.diff.gained > 0) {
+          console.log(`[${bot.username}] Dapat: ${cast.diff.gainedParts.join(', ')}.`)
+        } else {
+          console.log(`[${bot.username}] Cast selesai.`)
         }
 
-        let stats = readRodStats(rod)
-        if (stats.durability !== null) {
-          if (stats.durability <= config.durabilityStopAt) {
-            console.error(`[${bot.username}] Durability Fishing Rod ${stats.durability}/${stats.durabilityMax}. Auto Fishing dihentikan.`)
-            bot.fishingRunning = false
-            break
-          }
-          if (stats.durability <= config.durabilityWarningAt && !bot.fishingDurabilityWarningShown) {
-            console.warn(`[${bot.username}] PERINGATAN: durability rod tinggal ${stats.durability}/${stats.durabilityMax}.`)
-            bot.fishingDurabilityWarningShown = true
-          }
-        }
-
-        if (stats.bait === null) {
-          console.error(`[${bot.username}] Metadata bait Magic Fishing Rod tidak dapat dibaca. Auto Fishing dihentikan; tidak akan memancing tanpa kepastian umpan.`)
-          bot.fishingRunning = false
-          break
-        }
-
-        if (stats.bait <= 0) {
-          console.log(`[${bot.username}] Bait habis (0/${stats.baitMax || 64}). Mencoba mengisi ulang...`)
-          const filled = await attachBait(bot, rod)
-          if (!filled) {
-            bot.fishingRunning = false
-            break
-          }
-          rod = findRod(bot)
-          if (!rod) {
-            console.error(`[${bot.username}] Fishing Rod hilang setelah pengisian bait. Auto Fishing dihentikan.`)
-            bot.fishingRunning = false
-            break
-          }
-          stats = readRodStats(rod)
-          if (stats.bait === null || stats.bait <= 0) {
-            console.error(`[${bot.username}] Bait belum terkonfirmasi setelah pengisian. Auto Fishing dihentikan.`)
-            bot.fishingRunning = false
-            break
-          }
-        }
-
-        if (!bot.heldItem || bot.heldItem.type !== rod.type) {
-          await bot.equip(rod, 'hand')
-          await delay(config.actionDelay)
-        }
         if (!bot.fishingRunning || !isUsable(bot)) break
-
-        console.log(`[${bot.username}] Memancing | Bait ${stats.bait}/${stats.baitMax || 64} | Durability ${stats.durability === null ? 'tidak terbaca' : `${stats.durability}/${stats.durabilityMax}`}.`)
-        await bot.fish()
-        if (!bot.fishingRunning || !isUsable(bot)) break
-
-        await delay(config.inventoryUpdateDelay)
-        rod = findRod(bot)
-        if (!rod) {
-          console.error(`[${bot.username}] Fishing Rod hilang atau patah setelah memancing. Auto Fishing dihentikan.`)
+        if (!findRod(bot)) {
+          console.error(`[${bot.username}] Fishing rod hilang atau patah setelah memancing. Auto Fishing dihentikan.`)
           bot.fishingRunning = false
           break
         }
-        stats = readRodStats(rod)
-        if (stats.bait !== null) console.log(`[${bot.username}] Sisa bait: ${stats.bait}/${stats.baitMax || 64}.`)
-        if (stats.durability !== null) console.log(`[${bot.username}] Sisa durability: ${stats.durability}/${stats.durabilityMax}.`)
-        if (stats.durability !== null && stats.durability <= config.durabilityStopAt) {
-          console.error(`[${bot.username}] Rod mencapai durability ${stats.durability}. Auto Fishing dihentikan.`)
-          bot.fishingRunning = false
-          break
-        }
-        if (stats.bait === null) {
-          console.error(`[${bot.username}] Metadata bait tidak terbaca setelah memancing. Auto Fishing dihentikan.`)
-          bot.fishingRunning = false
-          break
-        }
-        await delay(config.actionDelay)
+        await delay(actionDelayMs())
       } catch (err) {
         if (!bot.fishingRunning || !isUsable(bot)) break
-        const rod = findRod(bot)
-        if (!rod) {
-          console.error(`[${bot.username}] Fishing Rod tidak ditemukan setelah error (${err.message}). Auto Fishing dihentikan.`)
+        if (err.code === 'FISH_STOPPED') break
+        if (err.code === 'FISH_NO_ROD' || !findRod(bot)) {
+          console.error(`[${bot.username}] Fishing rod tidak ditemukan atau patah. Auto Fishing dihentikan.`)
           bot.fishingRunning = false
           break
         }
-        console.error(`[${bot.username}] FISHING: ${err.message}`)
-        await delay(config.retryDelay)
+
+        failedCasts++
+        const limit = maxCastFailures()
+        console.error(`[${bot.username}] Cast gagal (${failedCasts}${limit ? '/' + limit : ''}): ${err.message}`)
+        if (limit > 0 && failedCasts >= limit) {
+          console.error(`[${bot.username}] Batas gagal cast tercapai. Auto Fishing dihentikan; periksa rod, arah hadap, dan air lalu jalankan kembali.`)
+          bot.fishingRunning = false
+          break
+        }
+        await delay(retryDelayMs())
       }
     }
+  } finally {
+    bot.fishingRunning = false
     console.log(`[${bot.username}] Auto Fishing berhenti.`)
-  })()
+  }
 }
 
 function stopFishing(bot) {
   if (!bot) return
   bot.fishingRunning = false
-  stateManager.setFeature(bot.username, 'fishing', false)
-  if (typeof bot.stopFishing === 'function') {
-    try { bot.stopFishing() } catch (_) {}
-  }
+  try { stateManager.setFeature(bot.username, 'fishing', false) } catch (_) {}
+  wakeFishing(bot)
+  deactivateQuietly(bot)
 }
 
-module.exports = { startFishing, stopFishing, attachBait, readRodStats, readBaitCount, isMagicRod, getLoreLines }
+module.exports = {
+  startFishing,
+  stopFishing,
+  fishOnce,
+  findRod,
+  inventorySnapshot,
+  summarizeDiff
+}

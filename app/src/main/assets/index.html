@@ -319,7 +319,7 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
   </div>
   <div id="configForm" style="margin-top:14px">
     <div class="cfg-chips">
-      <a href="#cfg-umum">Umum</a><a href="#cfg-global">Global</a><a href="#cfg-attack">Auto Attack</a><a href="#cfg-reconnect">Reconnect</a><a href="#cfg-autologin">Auto Login</a>
+      <a href="#cfg-umum">Umum</a><a href="#cfg-global">Global</a><a href="#cfg-attack">Auto Attack</a><a href="#cfg-fishing">Auto Fishing</a><a href="#cfg-reconnect">Reconnect</a><a href="#cfg-autologin">Auto Login</a>
     </div>
 
     <div class="config-card" id="cfg-umum">
@@ -340,7 +340,7 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
       <div class="switchrow"><div class="lab"><b>Reconnect</b><small>Reconnect otomatis saat terputus.</small></div><input class="switch" type="checkbox" data-setting="features.autoReconnect" data-type="bool"></div>
       <div class="switchrow"><div class="lab"><b>Auto Login</b><small>Login otomatis saat server meminta.</small></div><input class="switch" type="checkbox" data-setting="features.autoLogin" data-type="bool"></div>
       <div class="switchrow" hidden><div class="lab"><b>Macro</b><small>Jual barang lewat Quantum Storage berulang kali.</small></div><input class="switch" type="checkbox" data-setting="features.macro" data-type="bool"></div>
-      <div class="switchrow" hidden><div class="lab"><b>Auto Fishing</b><small>Memancing otomatis memakai joran dan umpan.</small></div><input class="switch" type="checkbox" data-setting="features.autoFishing" data-type="bool"></div>
+      <div class="switchrow"><div class="lab"><b>Auto Fishing</b><small>Melempar joran dan mengambil ikan otomatis.</small></div><input class="switch" type="checkbox" data-setting="features.autoFishing" data-type="bool"></div>
       <div class="switchrow"><div class="lab"><b>Auto Attack</b><small>Menyerang monster di sekitar bot.</small></div><input class="switch" type="checkbox" data-setting="features.autoAttack" data-type="bool"></div>
       <div class="switchrow" hidden><div class="lab"><b>Auto Buy</b><small>Beli spawner dari toko, termasuk simpan otomatis.</small></div><input class="switch" type="checkbox" data-setting="features.autoBuy" data-type="bool"></div>
     </div>
@@ -398,20 +398,16 @@ Nama bot harus sama dengan nama di profil. Kata all membuat perintah berlaku unt
       </div>
     </div>
 
-    <div class="config-card" id="cfg-fishing" hidden>
+    <div class="config-card" id="cfg-fishing">
       <div class="hero-row"><h3 style="margin:0">Auto Fishing</h3><input class="switch" type="checkbox" data-setting="fishing.enabled" data-type="bool"></div>
+      <p>Vanilla: pegang joran, lempar, tunggu ikan, ulangi. Tanpa umpan.</p>
       <div class="row">
         <div class="field"><label for="set_fishing_rodName">Nama joran</label><input data-setting="fishing.rodName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_fishing_rodName" class="ctl"></div>
-        <div class="field"><label for="set_fishing_baitName">Nama umpan</label><input data-setting="fishing.baitName" data-type="text" type="text" autocomplete="off" autocapitalize="off" id="set_fishing_baitName" class="ctl"></div>
+        <div class="field"><label for="set_fishing_retryDelay">Jeda coba, detik</label><input data-setting="fishing.retryDelay" data-type="seconds" type="number" inputmode="numeric" id="set_fishing_retryDelay" class="ctl"></div>
       </div>
       <div class="row">
-        <div class="field"><label for="set_fishing_baitDisplayName">Nama di layar</label><input data-setting="fishing.baitDisplayName" data-type="text" type="text" id="set_fishing_baitDisplayName" class="ctl"></div>
-        <div class="field"><label for="set_fishing_attachBait">Pasang umpan</label><select data-setting="fishing.attachBait" data-type="bool01" id="set_fishing_attachBait" class="ctl"><option value="1">Ya</option><option value="0">Tidak</option></select></div>
-      </div>
-      <div class="row3">
-        <div class="field"><label for="set_fishing_retryDelay">Jeda coba, detik</label><input data-setting="fishing.retryDelay" data-type="seconds" type="number" inputmode="numeric" id="set_fishing_retryDelay" class="ctl"></div>
-        <div class="field"><label for="set_fishing_durabilityWarningAt">Tanda joran rusak</label><input data-setting="fishing.durabilityWarningAt" data-type="number" type="number" inputmode="numeric" id="set_fishing_durabilityWarningAt" class="ctl"><div class="hint">Angka daya tahan joran.</div></div>
-        <div class="field"><label for="set_fishing_durabilityStopAt">Batas joran rusak</label><input data-setting="fishing.durabilityStopAt" data-type="number" type="number" inputmode="numeric" id="set_fishing_durabilityStopAt" class="ctl"><div class="hint">Angka daya tahan joran.</div></div>
+        <div class="field"><label for="set_fishing_castTimeoutMs">Batas sekali pancing</label><input data-setting="fishing.castTimeoutMs" data-type="seconds" type="number" inputmode="numeric" id="set_fishing_castTimeoutMs" class="ctl"><div class="hint">Detik. 0 = tanpa batas.</div></div>
+        <div class="field"><label for="set_fishing_maxCastFailures">Gagal cast maks</label><input data-setting="fishing.maxCastFailures" data-type="number" type="number" inputmode="numeric" id="set_fishing_maxCastFailures" class="ctl"><div class="hint">Kali. 0 = tanpa batas.</div></div>
       </div>
     </div>
 
@@ -513,7 +509,7 @@ function statusTag(status){
 function featureChips(f){
   f=f||{};
   const chip=(on,label)=>'<span class="chip'+(on?' on':'')+'">'+(on?'● ':'○ ')+label+'</span>';
-  return '<div class="feat-chips">'+chip(f.attack,'Auto Attack')+'</div>';
+  return '<div class="feat-chips">'+chip(f.attack,'Auto Attack')+chip(f.fishing,'Auto Fishing')+'</div>';
 }
 function botCard(b,showDelete){
   const active=ACTIVE.includes(b.status);
@@ -736,7 +732,7 @@ async function detectMinecraftVersionUI(){
 const FEATURE_DEFS=[
   {key:'attack',label:'Auto Attack',desc:'Menyerang monster jahat di depan bot. Bot tetap di tempat.'},
   {key:'autobuy',label:'Auto Buy',hidden:true,desc:'Membeli Iron Golem Spawner dari toko tiap waktu yang ditentukan.'},
-  {key:'fishing',label:'Auto Fishing',hidden:true,desc:'Memancing dengan Magic Fishing Rod + Fish Pellet.'},
+  {key:'fishing',label:'Auto Fishing',desc:'Melempar joran dan mengambil ikan otomatis.'},
   {key:'macro',label:'Macro',hidden:true,desc:'Memilih kotak Quantum Storage lalu /sell all berulang kali.'}
 ];
 async function ensureSettings(){
