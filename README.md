@@ -214,6 +214,7 @@ Baris log penting saat troubleshooting di Console:
 - `probe status akun ...` dan `probe: ...` — hasil klasifikasi balasan server.
 - `autentikasi terkonfirmasi (already_authenticated)` — server menyatakan bot sudah login, misalnya balasan “You are already logged!” saat reconnect.
 - `memeriksa ulang status sesi dengan probe` — indikator sukses LOGIN tidak diterima; engine memeriksa status lalu dapat mengirim ulang LOGIN satu kali.
+- `[ERROR] [<username>] ERROR: read ECONNRESET` — error soket pra-login tetap memakai username profil; stack dobel dari Mineflayer dimatikan agar log ringkas.
 
 Uji regresi engine tanpa server Minecraft (bot tiruan):
 

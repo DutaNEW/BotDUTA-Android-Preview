@@ -74,21 +74,22 @@ function startBot(options, startOptions = {}) {
     await sendWebhook('💬 Important Chat', `Bot: ${bot.username}\n\n${String(message)}`, 10181046)
   })
 
-  bot.on('error', err => console.error(`[${bot.username}] ERROR:`, err.message))
-  bot.on('kicked', reason => console.warn(`[${bot.username}] KICKED:`, reason))
+  bot.on('error', err => console.error(`[${options.username}] ERROR:`, err.message))
+  bot.on('kicked', reason => console.warn(`[${options.username}] KICKED:`, reason))
   bot.on('end', reason => {
-    console.warn(`[${bot.username}] Disconnected:`, reason || 'unknown')
+    const stateUsername = options.username || bot.username
+    console.warn(`[${stateUsername}] Disconnected:`, reason || 'unknown')
     // Simpan snapshot sebelum engine dihentikan karena koneksi berakhir.
-    const recoverySnapshot = !bot.manualStop ? stateManager.getResumeState(bot.username) : null
+    const recoverySnapshot = !bot.manualStop ? stateManager.getResumeState(stateUsername) : null
     if (!bot.manualStop) stateManager.snapshotBot(bot)
-    registry.remove(bot.username)
+    registry.remove(stateUsername)
     stopMacro(bot)
     stopFishing(bot)
     stopAttack(bot)
     stopAutoBuy(bot)
-    if (recoverySnapshot) stateManager.restoreFeatures(bot.username, recoverySnapshot)
+    if (recoverySnapshot) stateManager.restoreFeatures(stateUsername, recoverySnapshot)
     if (registry.all().length === 0) state.current = 'DISCONNECTED'
-    const saved = stateManager.getResumeState(bot.username)
+    const saved = stateManager.getResumeState(stateUsername)
     if (featureConfig.autoReconnect && !bot.manualStop && !saved.manualStop) reconnect(options)
   })
 

@@ -777,6 +777,9 @@ function stopBotManually(entry, { keepEntry = true } = {}) {
   if (entry.stableTimer) { clearTimeout(entry.stableTimer); entry.stableTimer = null }
   const bot = entry.bot
   if (bot) {
+    // End event bot lama tidak boleh diproses belakangan sebagai disconnect
+    // bot baru yang mungkin sudah mulai.
+    entry._endHandledFor = bot
     stopAllFeatureEngines(bot)
     try { bot.quit('Stopped manually from BotDUTA Android') } catch (_) { try { bot.end() } catch (_) {} }
   }
@@ -855,7 +858,7 @@ async function runConnection(entry, profile) {
       auth: profile.auth || settings.app.auth || 'offline',
       version: version === '' ? false : version,
       hideErrors: false,
-      logErrors: true,
+      logErrors: false, // stack error ditangani handler error di bawah agar tidak dobel
       skipValidation: true
     }
     // Port default + Auto SRV: biarkan minecraft-protocol yang resolve SRV
@@ -864,6 +867,7 @@ async function runConnection(entry, profile) {
 
     const bot = mineflayer.createBot(options)
     entry.bot = bot
+    const isCurrentBot = () => entry.bot === bot
     bot._botDutaOptions = profile
 
     // Buffer pesan sebelum spawn dipasang helper engine autologin (prompt
@@ -883,18 +887,21 @@ async function runConnection(entry, profile) {
     console.log(`[BOT] Starting ${profile.username} @ ${options.host}${options.port ? ':' + options.port : ''} auth=${options.auth} version=${options.version === false ? 'auto' : options.version}`)
 
     bot.on('connect', () => {
+      if (!isCurrentBot()) return
       entry.status = 'CONNECTING'
       entry.message = 'TCP tersambung; menunggu handshake/login Minecraft'
       console.log(`[${profile.username}] Connected to transport.`)
     })
     bot.on('login', async () => {
+      if (!isCurrentBot()) return
       entry.status = 'LOGGED_IN'
       entry.message = 'Login protokol Minecraft berhasil'
-      console.log(`[${bot.username}] Login berhasil.`)
+      console.log(`[${profile.username}] Login berhasil.`)
     })
     bot.once('spawn', async () => {
+      if (!isCurrentBot()) return
       bot._botDutaSpawned = true
-      console.log(`[${bot.username}] Spawn. Posisi mengikuti server.`)
+      console.log(`[${profile.username}] Spawn. Posisi mengikuti server.`)
       if (settings.features.autoLogin) {
         entry.status = 'AUTHENTICATING'
         entry.message = 'Masuk dunia; memeriksa autentikasi server (AutoLogin)'
@@ -925,35 +932,46 @@ async function runConnection(entry, profile) {
           entry.message = 'Bot masuk dunia Minecraft (AutoLogin nonaktif)'
         }
       } catch (e) {
-        entry.status = 'CONNECTED'
-        entry.message = 'Bot masuk dunia; AutoLogin gagal: ' + e.message
-        console.error(`[${bot.username}] AutoLogin gagal:`, e.message)
+        console.error(`[${profile.username}] AutoLogin gagal:`, e.message)
+        if (isCurrentBot() && live.get(profile.id) === entry) {
+          entry.status = 'CONNECTED'
+          entry.message = 'Bot masuk dunia; AutoLogin gagal: ' + e.message
+        }
       }
       if (!isBotOnline(bot)) return
       // Pulihkan fitur yang sebelumnya aktif (attack/autobuy/fishing/macro)
-      try { await engines.resumeManager.resumeFeatures(bot) } catch (e) { console.error(`[${bot.username}] Recovery gagal:`, e.message) }
+      try { await engines.resumeManager.resumeFeatures(bot) } catch (e) { console.error(`[${profile.username}] Recovery gagal:`, e.message) }
       // Koneksi stabil -> reset hitungan reconnect.
       if (entry.stableTimer) clearTimeout(entry.stableTimer)
       entry.stableTimer = setTimeout(() => { entry.reconnectAttempt = 0 }, Math.max(0, settings.reconnect.stableConnectionMs))
     })
     bot.on('messagestr', async message => {
+      if (!isCurrentBot()) return
       const text = cleanText(String(message))
       entry.chatHistory.push({ time: new Date().toISOString(), text })
       if (entry.chatHistory.length > 200) entry.chatHistory.splice(0, entry.chatHistory.length - 200)
       entry.lastChat = text
-      pushChatEntry(bot.username, text)
+      pushChatEntry(profile.username, text)
     })
-    bot.on('health', () => { entry.health = bot.health; entry.food = bot.food })
-    bot.on('death', () => console.log(`[${bot.username}] Bot mati, menunggu respawn server.`))
+    bot.on('health', () => { if (!isCurrentBot()) return; entry.health = bot.health; entry.food = bot.food })
+    bot.on('death', () => { if (!isCurrentBot()) return; console.log(`[${profile.username}] Bot mati, menunggu respawn server.`) })
     bot.on('error', err => {
+      if (!isCurrentBot()) return
+      const errorMessage = err?.message || String(err)
+      const now = Date.now()
+      // Event error yang sama bisa terbit dua kali dari client/bot; jangan log dobel.
+      if (bot._botDutaLastErrorMessage === errorMessage && now - (bot._botDutaLastErrorAt || 0) < 2000) return
+      bot._botDutaLastErrorMessage = errorMessage
+      bot._botDutaLastErrorAt = now
       entry.status = 'ERROR'
-      entry.message = 'ERROR: ' + (err?.message || String(err))
-      console.error(`[${bot.username}] ERROR:`, err?.message || err)
+      entry.message = 'ERROR: ' + errorMessage
+      console.error(`[${profile.username}] ERROR:`, errorMessage)
     })
     bot.on('kicked', reason => {
+      if (!isCurrentBot()) return
       entry.status = 'KICKED'
       entry.message = 'Dikeluarkan server: ' + cleanText(typeof reason === 'string' ? reason : JSON.stringify(reason)).slice(0, 500)
-      console.warn(`[${bot.username}] KICKED:`, entry.message)
+      console.warn(`[${profile.username}] KICKED:`, entry.message)
     })
     bot.on('end', reason => handleBotEnd(entry, profile, bot, reason))
   } catch (e) {
@@ -969,6 +987,12 @@ async function runConnection(entry, profile) {
 function handleBotEnd(entry, profile, bot, reason) {
   if (entry._endHandledFor === bot) return
   entry._endHandledFor = bot
+  if (entry.bot !== bot) {
+    // Bot lama berakhir setelah digantikan bot baru/manual stop. Jangan
+    // timpa entry, status, atau jadwal reconnect bot yang sedang berjalan.
+    stopAllFeatureEngines(bot)
+    return
+  }
   if (entry.stableTimer) { clearTimeout(entry.stableTimer); entry.stableTimer = null }
   const wasManual = entry.manualStop
   const prevStatus = entry.status
@@ -979,12 +1003,12 @@ function handleBotEnd(entry, profile, bot, reason) {
   // agar setelah reconnect fitur bisa dilanjutkan resume-manager.
   let recoverySnapshot = null
   try {
-    if (!wasManual) recoverySnapshot = engines.stateManager.getResumeState(bot.username)
+    if (!wasManual) recoverySnapshot = engines.stateManager.getResumeState(profile.username)
     if (!wasManual) engines.stateManager.snapshotBot(bot)
   } catch (_) {}
   stopAllFeatureEngines(bot)
   try {
-    if (recoverySnapshot) engines.stateManager.restoreFeatures(bot.username, recoverySnapshot)
+    if (recoverySnapshot) engines.stateManager.restoreFeatures(profile.username, recoverySnapshot)
   } catch (_) {}
 
   entry.bot = null
@@ -1026,7 +1050,8 @@ function scheduleReconnect(entry, profile, reason) {
 
 function connectProfile(profile) {
   let entry = live.get(profile.id)
-  if (entry && (isEntryActive(entry) || isBotOnline(entry.bot))) {
+  const socketAlive = Boolean(entry?.bot?._client && !entry.bot._client.ended)
+  if (entry && (isEntryActive(entry) || isBotOnline(entry.bot) || socketAlive)) {
     return { entry, already: true }
   }
   if (!entry) {
@@ -1139,6 +1164,15 @@ function findProfileByName(name) {
   if (!name) return null
   return bots.find(b => b.username === name) || bots.find(b => b.username.toLowerCase() === String(name).toLowerCase()) || null
 }
+function profileOfBot(bot) {
+  if (!bot) return null
+  for (const entry of live.values()) if (entry.bot === bot) return bots.find(b => b.id === entry.id) || null
+  return bots.find(b => b.username === bot.username) || null
+}
+function labelOfBot(bot) {
+  return bot?.username || profileOfBot(bot)?.username || 'bot'
+}
+
 function liveBotsForTarget(target) {
   if (!target) return []
   if (String(target).toLowerCase() === 'all') {
@@ -1222,10 +1256,10 @@ async function executeConsoleCommand(rawInput) {
         }
       }
     } else if (command === 'attack' && target && target.toLowerCase() === 'status') {
-      for (const bot of liveBotsForTarget('all')) console.log(`[${bot.username}] Auto Attack: ${engines.attack.getAttackStatus(bot) ? 'BERJALAN' : 'BERHENTI'}`)
+      for (const bot of liveBotsForTarget('all')) console.log(`[${labelOfBot(bot)}] Auto Attack: ${engines.attack.getAttackStatus(bot) ? 'BERJALAN' : 'BERHENTI'}`)
       if (!live.size) console.log('Belum ada bot yang terhubung.')
     } else if (command === 'autobuy' && target && target.toLowerCase() === 'status') {
-      for (const bot of liveBotsForTarget('all')) console.log(`[${bot.username}] Auto Buy: ${engines.autobuy.getAutoBuyStatus(bot) ? 'BERJALAN' : 'BERHENTI'}`)
+      for (const bot of liveBotsForTarget('all')) console.log(`[${labelOfBot(bot)}] Auto Buy: ${engines.autobuy.getAutoBuyStatus(bot) ? 'BERJALAN' : 'BERHENTI'}`)
       if (!live.size) console.log('Belum ada bot yang terhubung.')
     } else if (!target) {
       console.log(`Penggunaan: ${command} <bot|all> — ketik help`)
@@ -1249,9 +1283,9 @@ async function executeConsoleCommand(rawInput) {
           for (const item of [...bot.inventory.items()]) {
             try {
               await bot.toss(item.type, null, item.count)
-              console.log(`[${bot.username}] Drop ${item.name} x${item.count}`)
+              console.log(`[${labelOfBot(bot)}] Drop ${item.name} x${item.count}`)
             } catch (err) {
-              console.error(`[${bot.username}] Gagal drop ${item.name}: ${err.message}`)
+              console.error(`[${labelOfBot(bot)}] Gagal drop ${item.name}: ${err.message}`)
             }
           }
         }
@@ -1269,7 +1303,7 @@ async function executeConsoleCommand(rawInput) {
           console.log(`${def.label} dinonaktifkan di Config aplikasi (sakelar fitur global).`)
         } else {
           for (const bot of selected) {
-            const profile = bots.find(b => b.username === bot.username)
+            const profile = profileOfBot(bot)
             if (profile) setBotFeature(profile, featureName, enabled)
           }
         }
