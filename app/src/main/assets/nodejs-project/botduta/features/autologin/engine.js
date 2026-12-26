@@ -88,7 +88,7 @@ const PROBE_DELAY_MS = Number.isFinite(Number(config.probeDelayMs)) && Number(co
 const PROBE_REPLY_TIMEOUT_MS = Number(config.probeReplyTimeoutMs) > 0 ? Number(config.probeReplyTimeoutMs) : 8000
 const PROBE_MAX_ATTEMPTS = Number.isFinite(Number(config.probeMaxAttempts))
   ? Math.min(5, Math.max(1, Math.floor(Number(config.probeMaxAttempts)))) : 3
-const ENGINE_BUILD = 'autologin-r7'
+const ENGINE_BUILD = 'autologin-r8'
 
 // ---------------------------------------------------------------------------
 // Utilitas teks & koneksi
@@ -277,6 +277,18 @@ function hasAlreadyRegistered(text) {
   return matchesAny(text, ALREADY_REGISTERED_PATTERNS)
 }
 
+// Indikator sukses yang hanya berisi frasa "logged in" (mis. title AuthMe
+// "Logged in!"). Pola SUCCESS_PATTERNS yang ada mengharuskan kata seperti
+// successfully/successful, sehingga title pendek ini bisa terlewat. Negasi
+// sederhana di depan frasa (not/never/belum/tidak) tidak dianggap sukses.
+function hasLoggedInIndicator(text) {
+  const value = String(text || '')
+  const match = /\blogged\s+in\b/.exec(value)
+  if (!match) return false
+  const before = value.slice(Math.max(0, match.index - 30), match.index)
+  return !/\b(not|never|belum|tidak)\b[^.!?]*$/.test(before)
+}
+
 // ---------------------------------------------------------------------------
 // Pemasangan listener teks (dipakai deteksi utama, pemantau susulan, buffer)
 // ---------------------------------------------------------------------------
@@ -360,6 +372,9 @@ function authenticate(bot, options) {
     let loginRetries = 0
     let registerSendCount = 0
     let loginSendCount = 0
+    let loginConfirmAttempts = 0
+    let awaitingLoginConfirmation = false
+    let loginConfirmationBuffer = ''
     const client = bot._client
     const username = String(options.username || bot.username || '').trim()
     const welcomePattern = username
@@ -398,6 +413,38 @@ function authenticate(bot, options) {
       }, ms)
     }
 
+    // Setelah LOGIN dikirim, server yang lambat/sesi reconnect kadang tidak
+    // mengirim teks sukses yang dikenali. Jangan langsung gagal pada batas
+    // pertama: kirim probe status sekali. Bila balasannya menyatakan sesi
+    // belum terkonfirmasi (already registered/Usage), LOGIN dikirim ulang
+    // satu kali sebagai percobaan akhir.
+    const armLoginTimeout = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        if (finished) return
+        if (!isConnected(bot)) return finish(false, phase, 'Bot terputus.')
+        if (phase !== 'logging_in') return
+        if (loginConfirmAttempts >= 1) {
+          return finish(false, phase, 'Tidak menerima indikator autentikasi berhasil setelah /login.')
+        }
+        loginConfirmAttempts++
+        awaitingLoginConfirmation = true
+        loginConfirmationBuffer = ''
+        console.warn(`[AUTOLOGIN] ${username}: indikator sukses LOGIN belum diterima; memeriksa ulang status sesi dengan probe "${probeWord}".`)
+        try { bot.chat(probeWord) } catch (err) { return finish(false, phase, err.message) }
+        clearTimeout(timer)
+        timer = setTimeout(() => {
+          if (finished) return
+          if (!isConnected(bot)) return finish(false, phase, 'Bot terputus.')
+          if (phase !== 'logging_in') return
+          awaitingLoginConfirmation = false
+          console.warn(`[AUTOLOGIN] ${username}: probe konfirmasi tidak dibalas; mengirim ulang LOGIN satu kali.`)
+          try { sendAuthCommand(bot, options, 'login', loginSendCount || null) } catch (err) { return finish(false, phase, err.message) }
+          armTimeout(RESPONSE_TIMEOUT, 'Tidak menerima indikator autentikasi berhasil setelah /login.')
+        }, Math.max(PROBE_REPLY_TIMEOUT_MS, 3000))
+      }, RESPONSE_TIMEOUT)
+    }
+
     function sendProbe() {
       if (finished || probeDone || phase !== 'detecting') return
       if (!isConnected(bot)) return finish(false, phase, 'Bot terputus.')
@@ -433,6 +480,7 @@ function authenticate(bot, options) {
       lastSeenText = text
       lastSeenAt = seenAt
       combinedDisplay = `${combinedDisplay} ${text}`.slice(-2000)
+      if (awaitingLoginConfirmation) loginConfirmationBuffer = `${loginConfirmationBuffer} ${text}`.slice(-2000)
       const searchable = `${text} ${combinedDisplay}`
 
       // HAMA: pesan Welcome <username> to the server! adalah penanda akun
@@ -442,10 +490,14 @@ function authenticate(bot, options) {
       const asksLogin = matchesAny(searchable, LOGIN_PROMPT_PATTERNS)
       const authSucceeded = matchesAny(searchable, SUCCESS_PATTERNS)
       const alreadyLogged = matchesAny(searchable, ALREADY_LOGGED_PATTERNS)
+      const loggedInIndicator = hasLoggedInIndicator(text)
 
       try {
         if (alreadyLogged) {
           return finish(true, 'already_authenticated')
+        }
+        if (loggedInIndicator && (phase === 'registering' || phase === 'logging_in')) {
+          return finish(true, phase)
         }
         if (authSucceeded && (phase === 'registering' || phase === 'logging_in')) {
           return finish(true, phase)
@@ -460,7 +512,7 @@ function authenticate(bot, options) {
             loginSendCount = loginTemplateCount || 1
             console.log(`[AUTOLOGIN] ${username}: probe: akun sudah terdaftar, mengirim LOGIN.`)
             sendAuthCommand(bot, options, 'login')
-            armTimeout(RESPONSE_TIMEOUT, 'Tidak menerima indikator autentikasi berhasil setelah /login.')
+            armLoginTimeout()
             return
           }
           const usage = usageInfo(searchable, probeWord)
@@ -485,7 +537,7 @@ function authenticate(bot, options) {
             loginSendCount = loginTemplateCount || 1
             console.log(`[AUTOLOGIN] ${username}: akun sudah terdaftar, mengirim LOGIN.`)
             sendAuthCommand(bot, options, 'login')
-            armTimeout(RESPONSE_TIMEOUT, 'Tidak menerima indikator autentikasi berhasil setelah /login.')
+            armLoginTimeout()
             return
           }
           const usage = usageInfo(text, probeWord)
@@ -510,6 +562,13 @@ function authenticate(bot, options) {
           if (matchesAny(text, WRONG_PASSWORD_PATTERNS)) {
             return finish(false, phase, `Password ditolak server: ${text.slice(0, 140)}`)
           }
+          if (awaitingLoginConfirmation && (hasAlreadyRegistered(loginConfirmationBuffer) || usageInfo(loginConfirmationBuffer, probeWord))) {
+            awaitingLoginConfirmation = false
+            console.log(`[AUTOLOGIN] ${username}: probe konfirmasi: sesi belum terkonfirmasi, mengirim ulang LOGIN.`)
+            sendAuthCommand(bot, options, 'login', loginSendCount || null)
+            armTimeout(RESPONSE_TIMEOUT, 'Tidak menerima indikator autentikasi berhasil setelah /login.')
+            return
+          }
           const usage = usageInfo(text, loginWord)
           if (usage) {
             const wanted = clampedCount(usage.count > 0 ? usage.count : loginSendCount + 1)
@@ -518,7 +577,7 @@ function authenticate(bot, options) {
               loginSendCount = wanted
               console.log(`[AUTOLOGIN] ${username}: server membalas Usage untuk login, login diulang dengan ${wanted} password.`)
               sendAuthCommand(bot, options, 'login', wanted)
-              armTimeout(RESPONSE_TIMEOUT, 'Tidak menerima indikator autentikasi berhasil setelah /login.')
+              armLoginTimeout()
               return
             }
             return finish(false, phase, `Server membalas Usage untuk login: ${text.slice(0, 140)}`)
@@ -529,7 +588,7 @@ function authenticate(bot, options) {
         // Pesan sukses yang tiba TANPA prompt yang terdeteksi (mis. prompt
         // terkirim sebelum listener terpasang saat spawn, atau akun memang
         // sudah login) berarti autentikasi sudah beres.
-        if (authSucceeded && phase === 'detecting' && !asksLogin && !asksRegister) {
+        if ((authSucceeded || loggedInIndicator) && phase === 'detecting' && !asksLogin && !asksRegister) {
           return finish(true, 'already_authenticated')
         }
 
@@ -538,7 +597,7 @@ function authenticate(bot, options) {
           phase = 'logging_in'
           loginSendCount = loginTemplateCount || 1
           sendAuthCommand(bot, options, 'login')
-          armTimeout(RESPONSE_TIMEOUT, 'Tidak menerima indikator autentikasi berhasil setelah /login.')
+          armLoginTimeout()
           return
         }
 
@@ -616,7 +675,7 @@ function installLateAuthWatcher(bot, options) {
     try {
       const tried = loginAttempts > 0 || registerAttempts > 0
       const alreadyLogged = matchesAny(searchable, ALREADY_LOGGED_PATTERNS)
-      if ((tried && matchesAny(text, SUCCESS_PATTERNS)) || alreadyLogged) {
+      if ((tried && (matchesAny(text, SUCCESS_PATTERNS) || hasLoggedInIndicator(text))) || alreadyLogged) {
         console.log(`[AUTOLOGIN] ${username}: login susulan terkonfirmasi (${source}).`)
         if (options.targetServer && !targetResent) {
           targetResent = true

@@ -164,7 +164,7 @@ WebView UI (assets/index.html)
   secara live, chat & `targetServer` sampai ke server, kick memicu
   `RECONNECTING`, dan Disconnect manual membatalkan reconnect.
 - ✅ Jalur **join + AutoLogin terverifikasi di HP fisik pengguna** terhadap
-  server live (hamauniverse.my.id) melalui alur probe aktif autologin-r7:
+  server live (hamauniverse.my.id) melalui alur probe aktif autologin-r8:
   bot selesai login lalu mengirim perintah pindah server. Build APK tetap
   lewat GitHub Actions + smoke test emulator di workflow.
 - ⚠️ Stack runtime tetap memakai pin eksperimental Minecraft **26.3**
@@ -179,7 +179,7 @@ WebView UI (assets/index.html)
   bila di server-mu ada perbedaan format, sesuaikan lewat halaman Config
   (slot, perintah, pola regex, nama item).
 
-## AutoLogin: probe aktif + deteksi pasif (r7)
+## AutoLogin: probe aktif + deteksi pasif (r8)
 
 Bot tidak lagi hanya menunggu prompt server. Setelah spawn dan buffer pesan
 pra-spawn diputar ulang, bot mengirim probe perintah register **tanpa
@@ -194,6 +194,10 @@ password** (kata perintah diambil dari template profil):
    template profil → 1 → naik sekali bila server membalas Usage lagi.
 3. Password salah / register ditolak / Usage berulang → bot berhenti dan
    mencatat alasannya di Console; perintah target server tidak dikirim.
+4. Setelah LOGIN, title/pesan pendek “Logged in!” juga dianggap sukses. Bila
+   indikator sukses tidak datang sampai batas respons, engine mengirim probe
+   konfirmasi sekali; bila sesi dinyatakan belum terkonfirmasi, LOGIN dikirim
+   ulang satu kali sebagai percobaan akhir.
 
 Deteksi pasif (chat/title/actionbar/bossbar/scoreboard/jendela/dialog/dst.)
 tetap berjalan bersamaan: ia menjadi jalur utama bila prompt datang
@@ -205,10 +209,11 @@ jalur desktop (`features/bot/index.js`) agar tidak drift.
 
 Baris log penting saat troubleshooting di Console:
 
-- `engine autologin-r7 aktif` — bukti versi engine
+- `engine autologin-r8 aktif` — bukti versi engine
   yang benar-benar berjalan (stamp build).
 - `probe status akun ...` dan `probe: ...` — hasil klasifikasi balasan server.
 - `autentikasi terkonfirmasi (already_authenticated)` — server menyatakan bot sudah login, misalnya balasan “You are already logged!” saat reconnect.
+- `memeriksa ulang status sesi dengan probe` — indikator sukses LOGIN tidak diterima; engine memeriksa status lalu dapat mengirim ulang LOGIN satu kali.
 
 Uji regresi engine tanpa server Minecraft (bot tiruan):
 
