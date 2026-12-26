@@ -227,13 +227,17 @@ details.config-card summary{cursor:pointer;font-size:13px;font-weight:700}
 <!-- ============ FITUR ============ -->
 <section id="features" class="page">
   <div class="eyebrow">Alat bantu bot</div><div class="heading">Fitur</div>
-  <div class="sub">Sakelar langsung jalan saat bot jalan. Kalau belum jalan, pilihan disimpan untuk nanti.</div>
+  <div class="sub">Pilih bot dulu, lalu atur fiturnya. Sakelar langsung jalan saat bot jalan; kalau belum jalan, pilihan disimpan untuk nanti.</div>
   <div class="config-card" style="margin-top:16px" hidden>
     <div class="hero-row"><h3 style="margin:0">Auto Storage</h3><span class="tag">BERSAMA AUTO BUY</span></div>
     <p style="margin-top:8px">Menyimpan kelebihan spawner sesudah beli.</p>
     <div class="switchrow"><div class="lab"><b>Simpan otomatis</b><small>Setelah membeli, kelebihan spawner disimpan ke peti terdekat.</small></div><input class="switch" type="checkbox" id="storageToggle" onchange="toggleStorage(this)"></div>
   </div>
-  <div id="featureCards" style="margin-top:4px"></div>
+  <div class="config-card" style="margin-top:16px" id="featureBotPick">
+    <div class="field"><label for="featureBotSelect">Pilih bot</label><select id="featureBotSelect" class="ctl" aria-label="Pilih bot" onchange="selectFeatureBot(this.value)"></select></div>
+    <div id="featureBotMeta" class="server" style="margin-top:8px"></div>
+  </div>
+  <div id="featureCards" style="margin-top:12px"></div>
   <div class="notice">Simpan otomatis jalan bersama beli otomatis.</div>
 </section>
 
@@ -743,24 +747,45 @@ function renderFeaturesIfVisible(){
   const p=document.getElementById('features');
   if(p&&p.classList.contains('active'))renderFeatures();
 }
+let featureSelectedBotId=null;
+function selectFeatureBot(id){
+  featureSelectedBotId=id||null;
+  renderFeatures();
+}
 async function renderFeatures(){
   const wrap=document.getElementById('featureCards');
   if(!wrap)return;
   const s=await ensureSettings();
   const st=document.getElementById('storageToggle');
   if(st&&s)st.checked=Boolean(s.storage&&s.storage.enabled);
-  if(!botsCache.length){wrap.innerHTML='<div class="empty">Belum ada profil bot. Tambah bot dulu lewat menu Bots.</div>';return}
-  wrap.innerHTML=botsCache.map(b=>{
-    const f=b.features||{};
-    const rows=FEATURE_DEFS.filter(fd=>!fd.hidden).map(fd=>{
-      const on=Boolean(f[fd.key]);
-      const statusText=b.online?(on?'BERJALAN':'BERHENTI'):(on?'TERSIMPAN':'MATI');
-      return '<div class="switchrow"><div class="lab"><b>'+fd.label+'</b><small>'+fd.desc+'<br>Status: <span style="color:'+(on?'var(--green)':'var(--muted)')+'">'+statusText+'</span></small></div></div>'
-        +'<input class="switch" type="checkbox" aria-label="'+fd.label+'" '+(on?'checked':'')+' onchange="toggleFeature(\''+esc(b.id)+'\',\''+fd.key+'\',this)"></div>';
-    }).join('');
-    return '<div class="config-card"><div class="hero-row"><h3 style="margin:0">'+esc(b.username)+'</h3>'+statusTag(b.status)+'</div>'
-      +'<div class="server" style="margin-bottom:4px">'+esc(b.host)+':'+esc(b.port)+(b.online?'':' — pilihan disimpan untuk nanti')+'</div>'+rows+'</div>';
+  const sel=document.getElementById('featureBotSelect');
+  const meta=document.getElementById('featureBotMeta');
+  if(!botsCache.length){
+    if(sel){sel.innerHTML='';sel.disabled=true;delete sel.dataset.sig}
+    if(meta)meta.textContent='Belum ada profil bot. Tambah bot dulu lewat menu Bot.';
+    wrap.innerHTML='';
+    return;
+  }
+  if(!botsCache.some(b=>b.id===featureSelectedBotId))featureSelectedBotId=botsCache[0].id;
+  const b=botsCache.find(x=>x.id===featureSelectedBotId)||botsCache[0];
+  if(sel){
+    sel.disabled=false;
+    const sig=botsCache.map(x=>x.id+'|'+x.username+'|'+x.host+'|'+x.port).join(';');
+    if(sel.dataset.sig!==sig){
+      sel.innerHTML=botsCache.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.username)+' — '+esc(x.host)+':'+esc(x.port)+'</option>').join('');
+      sel.dataset.sig=sig;
+    }
+    sel.value=b.id;
+  }
+  if(meta)meta.textContent=esc(b.host)+':'+esc(b.port)+(b.online?' — sakelar langsung mengubah bot yang sedang jalan':' — pilihan disimpan untuk nanti');
+  const f=b.features||{};
+  const rows=FEATURE_DEFS.filter(fd=>!fd.hidden).map(fd=>{
+    const on=Boolean(f[fd.key]);
+    const statusText=b.online?(on?'BERJALAN':'BERHENTI'):(on?'TERSIMPAN':'MATI');
+    return '<div class="switchrow"><div class="lab"><b>'+fd.label+'</b><small>'+fd.desc+'<br>Status: <span style="color:'+(on?'var(--green)':'var(--muted)')+'">'+statusText+'</span></small></div>'
+      +'<input class="switch" type="checkbox" aria-label="'+fd.label+' untuk '+esc(b.username)+'" '+(on?'checked':'')+' onchange="toggleFeature(\''+esc(b.id)+'\',\''+fd.key+'\',this)"></div>';
   }).join('');
+  wrap.innerHTML='<div class="config-card"><div class="hero-row"><h3 style="margin:0">'+esc(b.username)+'</h3>'+statusTag(b.status)+'</div>'+rows+'</div>';
 }
 async function toggleFeature(botId,feature,control){
   const enabled=control.checked;
