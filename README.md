@@ -164,7 +164,7 @@ WebView UI (assets/index.html)
   secara live, chat & `targetServer` sampai ke server, kick memicu
   `RECONNECTING`, dan Disconnect manual membatalkan reconnect.
 - ✅ Jalur **join + AutoLogin terverifikasi di HP fisik pengguna** terhadap
-  server live (hamauniverse.my.id) melalui alur probe aktif autologin-r6:
+  server live (hamauniverse.my.id) melalui alur probe aktif autologin-r7:
   bot selesai login lalu mengirim perintah pindah server. Build APK tetap
   lewat GitHub Actions + smoke test emulator di workflow.
 - ⚠️ Stack runtime tetap memakai pin eksperimental Minecraft **26.3**
@@ -179,12 +179,13 @@ WebView UI (assets/index.html)
   bila di server-mu ada perbedaan format, sesuaikan lewat halaman Config
   (slot, perintah, pola regex, nama item).
 
-## AutoLogin: probe aktif + deteksi pasif (r6)
+## AutoLogin: probe aktif + deteksi pasif (r7)
 
 Bot tidak lagi hanya menunggu prompt server. Setelah spawn dan buffer pesan
 pra-spawn diputar ulang, bot mengirim probe perintah register **tanpa
 password** (kata perintah diambil dari template profil):
 
+0. Balasan **already logged** (mis. reconnect saat sesi server masih dianggap sudah login) → bot langsung melanjutkan ke perintah pindah server tujuan, tanpa mengirim LOGIN.
 1. Balasan **already registered** → bot mengirim LOGIN.
 2. Balasan **Usage: /register <password> ...** → jumlah placeholder
    `<...>`/`[...]` pada Usage dihitung, lalu register dikirim dengan
@@ -204,9 +205,10 @@ jalur desktop (`features/bot/index.js`) agar tidak drift.
 
 Baris log penting saat troubleshooting di Console:
 
-- `engine autologin-r6 aktif (... probe maks=...)` — bukti versi engine
+- `engine autologin-r7 aktif` — bukti versi engine
   yang benar-benar berjalan (stamp build).
 - `probe status akun ...` dan `probe: ...` — hasil klasifikasi balasan server.
+- `autentikasi terkonfirmasi (already_authenticated)` — server menyatakan bot sudah login, misalnya balasan “You are already logged!” saat reconnect.
 
 Uji regresi engine tanpa server Minecraft (bot tiruan):
 

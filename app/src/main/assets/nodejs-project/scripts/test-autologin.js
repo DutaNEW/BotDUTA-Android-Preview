@@ -233,6 +233,16 @@ async function main() {
   assert.deepStrictEqual(b13.chats, ['/register', '/register rahasia'])
   console.log('PASS P13 register error -> berhenti')
 
+  // -- P14: balasan probe "already logged" -> sukses tanpa LOGIN, lanjut target --
+  const b14 = mockBot('MasMinyok')
+  const p14 = engine.runJoinSequence(b14, base)
+  await wait(30)
+  assert.deepStrictEqual(b14.chats, ['/register'])
+  b14.emit('messagestr', 'You are already logged! No need to use /login.')
+  await p14
+  assert.deepStrictEqual(b14.chats, ['/register', '/server anarchy'])
+  console.log('PASS P14 probe already-logged -> tanpa LOGIN, lanjut target')
+
   console.log('\nALL PASS')
 }
 

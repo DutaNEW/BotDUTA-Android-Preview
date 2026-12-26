@@ -69,6 +69,7 @@ module.exports = {
     'authentication successful',
     'you are now logged in',
     'already logged in',
+    'already logged',
     'sudah login',
     'berhasil login',
     'login sukses',

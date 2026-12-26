@@ -36,10 +36,20 @@ const FALLBACK_SUCCESS_PATTERNS = [
   'successfully authenticated', 'welcome back', 'berhasil mendaftar',
   'pendaftaran berhasil', 'berhasil masuk', 'login berhasil',
   'logged in successfully', 'authentication successful',
-  'you are now logged in', 'already logged in', 'sudah login', 'berhasil login',
+  'you are now logged in', 'already logged in', 'already logged', 'sudah login', 'berhasil login',
   'login sukses', 'sukses login', 'selamat datang kembali', 'autentikasi berhasil',
   'anda sudah login', 'kamu sudah login', 'password benar', 'kata sandi benar',
   'berhasil terdaftar'
+]
+// Sesi yang oleh server dinyatakan sudah login. Pesan ini bisa datang
+// sebagai balasan probe /register pada reconnect. Ia harus didahulukan
+// daripada prompt login/register lama yang masih ada di buffer gabungan,
+// supaya bot tidak mengirim LOGIN yang tidak perlu dan langsung pindah
+// ke server tujuan.
+const ALREADY_LOGGED_PATTERNS = [
+  '\\byou\\s+are\\s+already\\s+logged(?:\\s+in)?\\b',
+  '\\balready\\s+logged(?:\\s+in)?\\b',
+  '\\balready\\s+authenticated\\b'
 ]
 // Balasan server pada probe aktif (lihat authenticate): bukan prompt pasif,
 // melainkan jawaban atas perintah kosong yang kita kirim sendiri.
@@ -78,7 +88,7 @@ const PROBE_DELAY_MS = Number.isFinite(Number(config.probeDelayMs)) && Number(co
 const PROBE_REPLY_TIMEOUT_MS = Number(config.probeReplyTimeoutMs) > 0 ? Number(config.probeReplyTimeoutMs) : 8000
 const PROBE_MAX_ATTEMPTS = Number.isFinite(Number(config.probeMaxAttempts))
   ? Math.min(5, Math.max(1, Math.floor(Number(config.probeMaxAttempts)))) : 3
-const ENGINE_BUILD = 'autologin-r6'
+const ENGINE_BUILD = 'autologin-r7'
 
 // ---------------------------------------------------------------------------
 // Utilitas teks & koneksi
@@ -431,8 +441,12 @@ function authenticate(bot, options) {
         matchesAny(searchable, REGISTER_PROMPT_PATTERNS)
       const asksLogin = matchesAny(searchable, LOGIN_PROMPT_PATTERNS)
       const authSucceeded = matchesAny(searchable, SUCCESS_PATTERNS)
+      const alreadyLogged = matchesAny(searchable, ALREADY_LOGGED_PATTERNS)
 
       try {
+        if (alreadyLogged) {
+          return finish(true, 'already_authenticated')
+        }
         if (authSucceeded && (phase === 'registering' || phase === 'logging_in')) {
           return finish(true, phase)
         }
@@ -601,7 +615,8 @@ function installLateAuthWatcher(bot, options) {
     const searchable = `${text} ${combined}`
     try {
       const tried = loginAttempts > 0 || registerAttempts > 0
-      if (tried && matchesAny(text, SUCCESS_PATTERNS)) {
+      const alreadyLogged = matchesAny(searchable, ALREADY_LOGGED_PATTERNS)
+      if ((tried && matchesAny(text, SUCCESS_PATTERNS)) || alreadyLogged) {
         console.log(`[AUTOLOGIN] ${username}: login susulan terkonfirmasi (${source}).`)
         if (options.targetServer && !targetResent) {
           targetResent = true
