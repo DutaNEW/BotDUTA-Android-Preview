@@ -67,18 +67,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outli
 @media (prefers-reduced-motion:reduce){.nav button,.nav button svg{animation:none!important;transition:none!important}}
 .page{display:none}.page.active{display:block}
 [hidden]{display:none!important}
-.field{margin:12px 0}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px;line-height:1.4}
+.field{margin:12px 0;min-width:0}.field label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px;line-height:1.4}
 .field input,.field select,.field textarea{width:100%;min-height:46px;padding:12px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text);outline:none}
 .field textarea{line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px!important}
 .field .hint{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.45}
 .ctl{width:100%;min-height:46px;padding:12px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text);outline:none}
-.dd{position:relative}
+.dd{position:relative;min-width:0}
 .toolbar .dd,.chatrow .dd{flex:1 1 150px;min-width:0}
 .dd-native{position:absolute!important;left:0;top:0;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;pointer-events:none!important}
-.dd-face{width:100%;min-height:46px;padding:12px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer;font:inherit}
+.dd-face{width:100%;min-width:0;min-height:46px;padding:12px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer;font:inherit}
 .dd-face:focus{border-color:var(--blue);outline:2px solid #67C94B33}
 .dd-face:disabled{opacity:.45;cursor:default}
-.dd-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dd-chev{flex:none;width:10px;height:10px;margin:0 5px 4px 0;border-right:2px solid var(--green);border-bottom:2px solid var(--green);transform:rotate(45deg);transition:transform .18s}
 .dd.open .dd-chev{transform:rotate(225deg);margin:4px 5px 0 0}
 .dd-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;display:none;max-height:248px;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:#FFFFFF;box-shadow:0 14px 34px rgba(30,77,22,.22)}
@@ -98,7 +98,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outli
 .chatrow{display:flex;gap:8px;flex-wrap:wrap}
 .chatrow .ctl{flex:1 1 150px;width:auto}
 .chatrow #chatInput{flex:2 1 180px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row>*,.row3>*{min-width:0}
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .config-card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:11px}
 .config-card h3{font-size:13px;margin:0 0 4px}.config-card>p{font-size:11px;color:var(--muted);margin:0 0 6px;line-height:1.5}
