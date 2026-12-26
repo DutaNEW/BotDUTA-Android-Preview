@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#EAF4E2">
+<meta name="color-scheme" content="light">
 <title>BotDUTA Android</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%208%208%27%3E%3Crect%20width%3D%278%27%20height%3D%278%27%20fill%3D%27%2357B53E%27%2F%3E%3Cg%20fill%3D%27%2313260E%27%3E%3Crect%20x%3D%271%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%276%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%276%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3Crect%20x%3D%276%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root{--bg:#EAF4E2;--panel:#FFFFFF;--panel2:#E4F3D9;--line:#BFD9AF;--muted:#5C7560;--text:#19301B;--blue:#3E9B2F;--green:#2F7D32;--amber:#9A6700;--red:#BE2A3C}
+:root{color-scheme:light;--bg:#EAF4E2;--panel:#FFFFFF;--panel2:#E4F3D9;--line:#BFD9AF;--muted:#5C7560;--text:#19301B;--blue:#3E9B2F;--green:#2F7D32;--amber:#9A6700;--red:#BE2A3C}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;padding-bottom:104px}
 button,input,select,textarea{font:inherit}input,select,textarea{font-size:16px!important;touch-action:manipulation;user-select:text;-webkit-user-select:text}
 input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outline:2px solid #67C94B33!important}
@@ -71,6 +72,24 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue)!important;outli
 .field textarea{line-height:1.45;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px!important}
 .field .hint{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.45}
 .ctl{width:100%;min-height:46px;padding:12px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text);outline:none}
+.dd{position:relative}
+.toolbar .dd,.chatrow .dd{flex:1 1 150px;min-width:0}
+.dd-native{position:absolute!important;left:0;top:0;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;pointer-events:none!important}
+.dd-face{width:100%;min-height:46px;padding:12px;border-radius:11px;border:1px solid var(--line);background:#FFFFFF;color:var(--text);display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;cursor:pointer;font:inherit}
+.dd-face:focus{border-color:var(--blue);outline:2px solid #67C94B33}
+.dd-face:disabled{opacity:.45;cursor:default}
+.dd-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dd-chev{flex:none;width:10px;height:10px;margin:0 5px 4px 0;border-right:2px solid var(--green);border-bottom:2px solid var(--green);transform:rotate(45deg);transition:transform .18s}
+.dd.open .dd-chev{transform:rotate(225deg);margin:4px 5px 0 0}
+.dd-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;display:none;max-height:248px;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:14px;background:#FFFFFF;box-shadow:0 14px 34px rgba(30,77,22,.22)}
+.dd.open .dd-list{display:block}
+.dd.up .dd-list{top:auto;bottom:calc(100% + 6px)}
+.dd-opt{width:100%;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 11px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left;cursor:pointer;font:inherit;font-size:14px;line-height:1.4}
+.dd-opt:hover,.dd-opt:focus{background:var(--panel2)}
+.dd-opt.sel{background:#E2F4D7;color:var(--green);font-weight:700}
+.dd-opt .dd-check{flex:none;color:var(--green);font-weight:900;opacity:0}
+.dd-opt.sel .dd-check{opacity:1}
+.dd-opt:disabled{opacity:.45;cursor:default}
 .toolbar{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
 .toolbar .ctl{flex:1 1 150px;width:auto}
 .toolbar .checkrow{margin:0;min-height:44px}
@@ -510,6 +529,86 @@ function statusTag(status){
   if(status==='DISCONNECTED')return '<span class="tag grey">'+label+'</span>';
   return '<span class="tag grey">'+label+'</span>';
 }
+/* ---------- Dropdown bergaya aplikasi ---------- */
+function syncCustomDropdown(sel){
+  const dd=sel&&sel._dd; if(!dd)return;
+  const opts=[...sel.options];
+  const current=sel.selectedOptions&&sel.selectedOptions[0];
+  dd.label.textContent=current?current.textContent:(opts.length?opts[0].textContent:'');
+  dd.face.disabled=Boolean(sel.disabled||!opts.length);
+  dd.list.innerHTML=opts.map(o=>'<button type="button" class="dd-opt'+(o.selected?' sel':'')+'" role="option" aria-selected="'+(o.selected?'true':'false')+'" data-value="'+esc(o.value)+'"><span>'+esc(o.textContent)+'</span><span class="dd-check">✓</span></button>').join('');
+}
+function syncAllCustomDropdowns(){document.querySelectorAll('select.ctl').forEach(syncCustomDropdown)}
+function closeDropdown(wrap,face){
+  if(!wrap)return;
+  wrap.classList.remove('open');
+  if(face)face.setAttribute('aria-expanded','false');
+}
+function closeAllDropdowns(){document.querySelectorAll('.dd.open').forEach(w=>closeDropdown(w,w.querySelector('.dd-face')))}
+function openDropdown(sel){
+  const dd=sel&&sel._dd; if(!dd||sel.disabled)return;
+  closeAllDropdowns();
+  syncCustomDropdown(sel);
+  const r=dd.wrap.getBoundingClientRect();
+  dd.wrap.classList.toggle('up',r.bottom+260>window.innerHeight&&r.top>260);
+  dd.wrap.classList.add('open');
+  dd.face.setAttribute('aria-expanded','true');
+}
+function toggleDropdown(sel){
+  const dd=sel&&sel._dd; if(!dd)return;
+  if(dd.wrap.classList.contains('open'))closeDropdown(dd.wrap,dd.face); else openDropdown(sel);
+}
+function focusDropdownOption(list,dir){
+  const opts=[...list.querySelectorAll('.dd-opt')];
+  if(!opts.length)return;
+  let i=opts.indexOf(document.activeElement);
+  i=i<0?(dir>0?opts.findIndex(o=>o.classList.contains('sel')):opts.length-1):i+dir;
+  if(i<0)i=0; if(i>=opts.length)i=opts.length-1;
+  if(opts[i])opts[i].focus();
+}
+function enhanceDropdown(sel){
+  if(!sel||sel.dataset.ddEnhanced)return;
+  sel.dataset.ddEnhanced='1';
+  const wrap=document.createElement('div'); wrap.className='dd';
+  const face=document.createElement('button'); face.type='button'; face.className='dd-face';
+  face.setAttribute('aria-haspopup','listbox'); face.setAttribute('aria-expanded','false');
+  if(sel.getAttribute('aria-label'))face.setAttribute('aria-label',sel.getAttribute('aria-label'));
+  else if(sel.labels&&sel.labels[0]&&sel.labels[0].textContent.trim())face.setAttribute('aria-label',sel.labels[0].textContent.trim());
+  const label=document.createElement('span'); label.className='dd-label';
+  const chev=document.createElement('span'); chev.className='dd-chev'; chev.setAttribute('aria-hidden','true');
+  face.appendChild(label); face.appendChild(chev);
+  const list=document.createElement('div'); list.className='dd-list'; list.setAttribute('role','listbox');
+  sel.parentNode.insertBefore(wrap,sel);
+  wrap.appendChild(sel); wrap.appendChild(face); wrap.appendChild(list);
+  sel.classList.add('dd-native'); sel.tabIndex=-1; sel.setAttribute('aria-hidden','true');
+  sel._dd={wrap,face,label,list};
+  face.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleDropdown(sel)});
+  face.addEventListener('keydown',e=>{
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();openDropdown(sel);focusDropdownOption(list,e.key==='ArrowDown'?1:-1)}
+  });
+  list.addEventListener('click',e=>{
+    const btn=e.target.closest('.dd-opt'); if(!btn)return;
+    e.preventDefault(); e.stopPropagation();
+    const value=btn.getAttribute('data-value');
+    const changed=sel.value!==value;
+    sel.value=value;
+    syncCustomDropdown(sel);
+    closeDropdown(wrap,face);
+    if(changed){sel.dispatchEvent(new Event('change',{bubbles:true}));sel.dispatchEvent(new Event('input',{bubbles:true}))}
+    face.focus();
+  });
+  list.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){e.preventDefault();closeDropdown(wrap,face);face.focus()}
+    else if(e.key==='ArrowDown'){e.preventDefault();focusDropdownOption(list,1)}
+    else if(e.key==='ArrowUp'){e.preventDefault();focusDropdownOption(list,-1)}
+  });
+  (sel.labels||[]).forEach(lab=>lab.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggleDropdown(sel)}));
+  syncCustomDropdown(sel);
+  new MutationObserver(()=>syncCustomDropdown(sel)).observe(sel,{childList:true,subtree:true,attributes:true,attributeFilter:['selected','disabled']});
+}
+function initCustomDropdowns(){document.querySelectorAll('select.ctl').forEach(enhanceDropdown)}
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeAllDropdowns()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAllDropdowns()});
 function featureChips(f){
   f=f||{};
   const chip=(on,label)=>'<span class="chip'+(on?' on':'')+'">'+(on?'● ':'○ ')+label+'</span>';
@@ -546,7 +645,7 @@ function showPage(id,el){
 }
 function goToConsoleFor(username){
   const sel=document.getElementById('consoleBotFilter');
-  if(sel)sel.value=username||'';
+  if(sel){sel.value=username||'';syncCustomDropdown(sel)}
   showPage('console');
   applyLogFilter();
 }
@@ -571,6 +670,7 @@ async function loadBots(){
     const chatSel=document.getElementById('chatBotSelect');
     if(chatSel){const cur=chatSel.value;chatSel.innerHTML=botsCache.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.username)+(b.online?'':' — belum jalan')+'</option>').join('');if(botsCache.some(b=>b.id===cur))chatSel.value=cur}
     renderFeaturesIfVisible();
+    syncAllCustomDropdowns();
   }catch(e){/* runtime belum siap: poll berikutnya mencoba lagi */}
 }
 async function connectBot(id){
@@ -635,6 +735,7 @@ function openBotEditor(){
     document.getElementById('botAuth').value=(settingsCache&&settingsCache.app&&settingsCache.app.auth)||'offline';
     document.getElementById('botPasswordHint').textContent='Kosongkan saat edit agar sandi lama tetap dipakai.';
     setVersionField('');
+    syncAllCustomDropdowns();
   }catch(e){toast('Form bot gagal dibuka: '+e.message)}
   setTimeout(()=>{const el=document.getElementById('botUsername'); if(el)el.focus()},350);
 }
@@ -680,6 +781,7 @@ async function editBot(id){
     document.getElementById('botLoginCommand').value=b.loginCommand||'';
     document.getElementById('botPasswordHint').textContent=b.hasPassword?'Tersimpan. Ketik untuk mengganti.':'Isi kata sandi.';
     setVersionField(b.minecraftVersion);
+    syncAllCustomDropdowns();
     showPage('bot-editor');
     setTimeout(()=>document.getElementById('botUsername').focus(),350);
   }catch(e){toast(e.message)}
@@ -764,6 +866,7 @@ async function renderFeatures(){
     if(sel){sel.innerHTML='';sel.disabled=true;delete sel.dataset.sig}
     if(meta)meta.textContent='Belum ada profil bot. Tambah bot dulu lewat menu Bot.';
     wrap.innerHTML='';
+    syncCustomDropdown(sel);
     return;
   }
   if(!botsCache.some(b=>b.id===featureSelectedBotId))featureSelectedBotId=botsCache[0].id;
@@ -786,6 +889,7 @@ async function renderFeatures(){
       +'<input class="switch" type="checkbox" aria-label="'+fd.label+' untuk '+esc(b.username)+'" '+(on?'checked':'')+' onchange="toggleFeature(\''+esc(b.id)+'\',\''+fd.key+'\',this)"></div>';
   }).join('');
   wrap.innerHTML='<div class="config-card"><div class="hero-row"><h3 style="margin:0">'+esc(b.username)+'</h3>'+statusTag(b.status)+'</div>'+rows+'</div>';
+  syncCustomDropdown(sel);
 }
 async function toggleFeature(botId,feature,control){
   const enabled=control.checked;
@@ -976,6 +1080,7 @@ async function loadSettingsForm(force){
     });
     const st=document.getElementById('storageToggle');
     if(st)st.checked=Boolean(settingsCache.storage&&settingsCache.storage.enabled);
+    syncAllCustomDropdowns();
     if(force)toast('Pengaturan dimuat ulang');
   }catch(e){if(force)toast('Gagal memuat config: '+e.message)}
 }
@@ -1044,6 +1149,7 @@ async function checkRuntime(){
 
 document.addEventListener('DOMContentLoaded',()=>{
   document.addEventListener('click',e=>{const b=e.target.closest('[data-add-bot]'); if(b){e.preventDefault(); openBotEditor();}});
+  initCustomDropdowns();
   checkRuntime();
   loadBots();
   fetchLogs();
